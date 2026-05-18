@@ -21,12 +21,12 @@ interface CarDetailsClientProps {
 function formatCondition(condition: string) {
     if (!condition) return "";
     const c = condition.toLowerCase().replace(/_/g, ' ');
-    
+
     if (c.includes('new') && c.includes('3')) return 'Nouvelle -3 ans';
     if (c.includes('used') && c.includes('3')) return 'Occasion -3 ans';
     if (c === 'new' || c === 'neuf' || c === 'nouvelle') return 'Nouvelle';
     if (c === 'used' || c === 'occasion') return 'Occasion';
-    
+
     return condition
         .split('_')
         .map(w => w.charAt(0).toUpperCase() + w.slice(1))
@@ -173,18 +173,16 @@ function ImageLightbox({ images, initialIndex, alt, onClose }: ImageLightboxProp
                         animate={{ opacity: 1, scale: 1 }}
                         exit={{ opacity: 0, scale: 0.95 }}
                         transition={{ duration: 0.2 }}
-                        className={`relative w-full h-full max-h-[70vh] sm:max-h-[75vh] ${
-                            zoomed ? "cursor-zoom-out" : "cursor-zoom-in"
-                        }`}
+                        className={`relative w-full h-full max-h-[70vh] sm:max-h-[75vh] ${zoomed ? "cursor-zoom-out" : "cursor-zoom-in"
+                            }`}
                         onClick={() => setZoomed(!zoomed)}
                     >
                         <Image
                             src={images[currentIndex].image}
                             alt={`${alt} - Image ${currentIndex + 1}`}
                             fill
-                            className={`transition-transform duration-300 ${
-                                zoomed ? "object-contain scale-150" : "object-contain"
-                            }`}
+                            className={`transition-transform duration-300 ${zoomed ? "object-contain scale-150" : "object-contain"
+                                }`}
                             priority
                             sizes="100vw"
                         />
@@ -210,11 +208,10 @@ function ImageLightbox({ images, initialIndex, alt, onClose }: ImageLightboxProp
                         <button
                             key={img.id}
                             onClick={(e) => { e.stopPropagation(); setZoomed(false); setCurrentIndex(idx); }}
-                            className={`relative shrink-0 w-16 h-12 sm:w-20 sm:h-14 rounded-lg overflow-hidden border-2 transition-all duration-200 ${
-                                idx === currentIndex
+                            className={`relative shrink-0 w-16 h-12 sm:w-20 sm:h-14 rounded-lg overflow-hidden border-2 transition-all duration-200 ${idx === currentIndex
                                     ? "border-white ring-2 ring-white/30 opacity-100 scale-105"
                                     : "border-transparent opacity-50 hover:opacity-80"
-                            }`}
+                                }`}
                         >
                             <Image src={img.image} alt={`Miniature ${idx + 1}`} fill className="object-cover" sizes="80px" />
                         </button>
@@ -374,7 +371,7 @@ export function CarDetailsClient({ carId }: CarDetailsClientProps) {
                                 <Settings2 className="h-5 w-5" />
                                 Spécifications du Modèle
                             </h3>
-                            
+
                             <div className="grid grid-cols-2 gap-3 mb-4">
                                 <div className="bg-gray-50 p-4 rounded-xl border border-gray-100 flex items-center gap-3 transition-colors hover:bg-gray-100">
                                     <div className="bg-white p-2 text-secondary rounded-lg shadow-sm border border-gray-100">
@@ -395,7 +392,7 @@ export function CarDetailsClient({ carId }: CarDetailsClientProps) {
                                     </div>
                                 </div>
                             </div>
-                            
+
                             <div className="bg-gray-50 p-4 rounded-xl border border-gray-100 w-full transition-colors hover:bg-gray-100">
                                 <p className="text-xs text-muted-foreground uppercase font-bold tracking-wide mb-1">Motorisation</p>
                                 <p className="font-bold text-secondary text-lg">{car.engine}</p>
@@ -411,9 +408,9 @@ export function CarDetailsClient({ carId }: CarDetailsClientProps) {
                                             return (
                                                 <div key={color} className="flex items-center gap-2 px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg">
                                                     {hex ? (
-                                                        <div 
-                                                            className="h-4 w-4 rounded-full border border-gray-300 shadow-inner" 
-                                                            style={{ backgroundColor: hex }} 
+                                                        <div
+                                                            className="h-4 w-4 rounded-full border border-gray-300 shadow-inner"
+                                                            style={{ backgroundColor: hex }}
                                                             title={color}
                                                         />
                                                     ) : (
@@ -427,7 +424,7 @@ export function CarDetailsClient({ carId }: CarDetailsClientProps) {
                                 </div>
                             )}
 
-                            <Button 
+                            <Button
                                 className="w-full mt-8 bg-secondary hover:bg-secondary/90 text-white text-lg py-6 shadow-md"
                                 onClick={() => document.getElementById('order-section')?.scrollIntoView({ behavior: 'smooth' })}
                             >
@@ -463,11 +460,10 @@ export function CarDetailsClient({ carId }: CarDetailsClientProps) {
                                     <button
                                         key={variant.id}
                                         onClick={() => setSelectedVariant(variant)}
-                                        className={`w-full text-left rounded-xl transition-all duration-200 relative group overflow-hidden ${
-                                            isSelected
+                                        className={`w-full text-left rounded-xl transition-all duration-200 relative group overflow-hidden ${isSelected
                                                 ? "border-2 border-secondary bg-white shadow-md ring-4 ring-secondary/5"
                                                 : "border-2 border-gray-100 bg-gray-50 hover:border-gray-300 hover:bg-white hover:shadow-sm"
-                                        }`}
+                                            }`}
                                     >
                                         <div className={`absolute left-0 top-0 bottom-0 w-2 transition-colors ${isSelected ? "bg-secondary" : "bg-transparent group-hover:bg-gray-300"}`} />
 
@@ -486,7 +482,7 @@ export function CarDetailsClient({ carId }: CarDetailsClientProps) {
                                                         <span className="flex items-center gap-1.5"><Gauge className="h-4 w-4" /> {variant.mileage.toLocaleString()} km</span>
                                                     </div>
                                                 </div>
-                                                
+
                                                 <div className="text-left sm:text-right w-full sm:w-auto border-t sm:border-none pt-4 sm:pt-0 border-gray-200">
                                                     <div className="font-black text-secondary text-3xl whitespace-nowrap">
                                                         {(variant.price + variant.taxe_price).toLocaleString()} <span className="text-xl font-semibold text-muted-foreground">DZD</span>
@@ -499,7 +495,7 @@ export function CarDetailsClient({ carId }: CarDetailsClientProps) {
                                                             <Receipt className="h-4 w-4 text-secondary/50" /> Frais douane : <strong className="text-secondary">{variant.taxe_price.toLocaleString()} DZD</strong>
                                                         </div>
                                                     </div>
-                                                    
+
                                                     {isSelected && (
                                                         <div className="text-sm font-bold text-primary mt-2 flex items-center sm:justify-end gap-1.5 bg-primary/10 w-fit sm:ml-auto px-2 py-0.5 rounded text-secondary">
                                                             <Check className="h-4 w-4" /> Sélectionné
@@ -556,7 +552,7 @@ export function CarDetailsClient({ carId }: CarDetailsClientProps) {
                             Remplissez le formulaire ci-dessous et notre équipe commerciale vous contactera rapidement pour finaliser votre dossier.
                         </p>
                     </div>
-                    
+
                     <div className="shadow-[0_8px_30px_rgb(0,0,0,0.08)] rounded-2xl overflow-hidden border border-gray-100 bg-white">
                         <OrderForm
                             carModel={car.model}
