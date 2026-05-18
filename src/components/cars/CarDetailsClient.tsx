@@ -6,11 +6,12 @@ import Image from "next/image";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Check, Fuel, MapPin, Settings2, Star, Calendar, Gauge, Receipt, CarFront, CircleDot } from "lucide-react";
+import { Check, Fuel, MapPin, Settings2, Star, Calendar, Gauge, Receipt, CarFront, CircleDot, X, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, Maximize2 } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { OrderForm } from "@/components/cars/OrderForm";
-import { useState, useEffect } from "react";
-import { CarVariant } from "@/types";
+import { useState, useEffect, useCallback } from "react";
+import { CarVariant, CarImage } from "@/types";
+import { motion, AnimatePresence } from "framer-motion";
 
 interface CarDetailsClientProps {
     carId: number;
@@ -58,11 +59,179 @@ function getColorHex(colorName: string) {
     return colorMap[colorName.toLowerCase()] || undefined;
 }
 
+/* ─── Fullscreen Image Lightbox ────────────────────────────────────── */
+interface ImageLightboxProps {
+    images: CarImage[];
+    initialIndex: number;
+    alt: string;
+    onClose: () => void;
+}
+
+function ImageLightbox({ images, initialIndex, alt, onClose }: ImageLightboxProps) {
+    const [currentIndex, setCurrentIndex] = useState(initialIndex);
+    const [zoomed, setZoomed] = useState(false);
+    const [dragStartX, setDragStartX] = useState<number | null>(null);
+
+    const goNext = useCallback(() => {
+        setZoomed(false);
+        setCurrentIndex((prev) => (prev + 1) % images.length);
+    }, [images.length]);
+
+    const goPrev = useCallback(() => {
+        setZoomed(false);
+        setCurrentIndex((prev) => (prev - 1 + images.length) % images.length);
+    }, [images.length]);
+
+    // Keyboard navigation
+    useEffect(() => {
+        const handleKey = (e: KeyboardEvent) => {
+            if (e.key === "Escape") onClose();
+            if (e.key === "ArrowRight") goNext();
+            if (e.key === "ArrowLeft") goPrev();
+        };
+        window.addEventListener("keydown", handleKey);
+        return () => window.removeEventListener("keydown", handleKey);
+    }, [onClose, goNext, goPrev]);
+
+    // Lock body scroll
+    useEffect(() => {
+        document.body.style.overflow = "hidden";
+        return () => { document.body.style.overflow = ""; };
+    }, []);
+
+    const handleTouchStart = (e: React.TouchEvent) => {
+        setDragStartX(e.touches[0].clientX);
+    };
+    const handleTouchEnd = (e: React.TouchEvent) => {
+        if (dragStartX === null) return;
+        const diff = e.changedTouches[0].clientX - dragStartX;
+        if (Math.abs(diff) > 60) {
+            if (diff < 0) goNext();
+            else goPrev();
+        }
+        setDragStartX(null);
+    };
+
+    return (
+        <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            className="fixed inset-0 z-[100] flex flex-col"
+            onClick={onClose}
+        >
+            {/* Backdrop */}
+            <div className="absolute inset-0 bg-black/90 backdrop-blur-md" />
+
+            {/* Top bar */}
+            <div className="relative z-10 flex items-center justify-between px-4 sm:px-6 py-4">
+                <span className="text-white/70 text-sm font-medium">
+                    {currentIndex + 1} / {images.length}
+                </span>
+                <div className="flex items-center gap-2">
+                    <button
+                        onClick={(e) => { e.stopPropagation(); setZoomed(!zoomed); }}
+                        className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors"
+                        aria-label={zoomed ? "Zoom arrière" : "Zoom avant"}
+                    >
+                        {zoomed ? <ZoomOut className="h-5 w-5" /> : <ZoomIn className="h-5 w-5" />}
+                    </button>
+                    <button
+                        onClick={(e) => { e.stopPropagation(); onClose(); }}
+                        className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors"
+                        aria-label="Fermer"
+                    >
+                        <X className="h-5 w-5" />
+                    </button>
+                </div>
+            </div>
+
+            {/* Main image area */}
+            <div
+                className="relative z-10 flex-1 flex items-center justify-center px-4 sm:px-16 min-h-0"
+                onClick={(e) => e.stopPropagation()}
+                onTouchStart={handleTouchStart}
+                onTouchEnd={handleTouchEnd}
+            >
+                {/* Left arrow */}
+                {images.length > 1 && (
+                    <button
+                        onClick={(e) => { e.stopPropagation(); goPrev(); }}
+                        className="absolute left-2 sm:left-6 top-1/2 -translate-y-1/2 z-20 p-2 sm:p-3 rounded-full bg-white/10 hover:bg-white/25 text-white transition-all hover:scale-110 backdrop-blur-sm"
+                        aria-label="Image précédente"
+                    >
+                        <ChevronLeft className="h-5 w-5 sm:h-6 sm:w-6" />
+                    </button>
+                )}
+
+                {/* Image */}
+                <AnimatePresence mode="wait">
+                    <motion.div
+                        key={currentIndex}
+                        initial={{ opacity: 0, scale: 0.95 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.95 }}
+                        transition={{ duration: 0.2 }}
+                        className={`relative w-full h-full max-h-[70vh] sm:max-h-[75vh] ${
+                            zoomed ? "cursor-zoom-out" : "cursor-zoom-in"
+                        }`}
+                        onClick={() => setZoomed(!zoomed)}
+                    >
+                        <Image
+                            src={images[currentIndex].image}
+                            alt={`${alt} - Image ${currentIndex + 1}`}
+                            fill
+                            className={`transition-transform duration-300 ${
+                                zoomed ? "object-contain scale-150" : "object-contain"
+                            }`}
+                            priority
+                            sizes="100vw"
+                        />
+                    </motion.div>
+                </AnimatePresence>
+
+                {/* Right arrow */}
+                {images.length > 1 && (
+                    <button
+                        onClick={(e) => { e.stopPropagation(); goNext(); }}
+                        className="absolute right-2 sm:right-6 top-1/2 -translate-y-1/2 z-20 p-2 sm:p-3 rounded-full bg-white/10 hover:bg-white/25 text-white transition-all hover:scale-110 backdrop-blur-sm"
+                        aria-label="Image suivante"
+                    >
+                        <ChevronRight className="h-5 w-5 sm:h-6 sm:w-6" />
+                    </button>
+                )}
+            </div>
+
+            {/* Thumbnail strip */}
+            {images.length > 1 && (
+                <div className="relative z-10 flex items-center justify-center gap-2 px-4 py-4 overflow-x-auto">
+                    {images.map((img, idx) => (
+                        <button
+                            key={img.id}
+                            onClick={(e) => { e.stopPropagation(); setZoomed(false); setCurrentIndex(idx); }}
+                            className={`relative shrink-0 w-16 h-12 sm:w-20 sm:h-14 rounded-lg overflow-hidden border-2 transition-all duration-200 ${
+                                idx === currentIndex
+                                    ? "border-white ring-2 ring-white/30 opacity-100 scale-105"
+                                    : "border-transparent opacity-50 hover:opacity-80"
+                            }`}
+                        >
+                            <Image src={img.image} alt={`Miniature ${idx + 1}`} fill className="object-cover" sizes="80px" />
+                        </button>
+                    ))}
+                </div>
+            )}
+        </motion.div>
+    );
+}
+
+/* ─── Main Component ──────────────────────────────────────────────── */
 export function CarDetailsClient({ carId }: CarDetailsClientProps) {
     const [car, setCar] = useState<Awaited<ReturnType<typeof getCar>> | null>(null);
     const [loading, setLoading] = useState(true);
     const [selectedImage, setSelectedImage] = useState(0);
     const [selectedVariant, setSelectedVariant] = useState<CarVariant | null>(null);
+    const [lightboxOpen, setLightboxOpen] = useState(false);
 
     useEffect(() => {
         window.scrollTo(0, 0);
@@ -91,11 +260,22 @@ export function CarDetailsClient({ carId }: CarDetailsClientProps) {
         notFound();
     }
 
-    const images = car.images.length > 0 ? car.images : [{ id: 0, car_model_id: car.id, image: "/placeholder-car.jpg", order: 1 }];
+    const images: CarImage[] = car.images.length > 0 ? car.images : [{ id: 0, car_model_id: car.id, image: "/placeholder-car.jpg", order: 1 }];
     const isAvailable = car.isAvailable?.toLowerCase() === "disponible";
 
     return (
         <div className="min-h-screen bg-white">
+            {/* Fullscreen Image Lightbox */}
+            <AnimatePresence>
+                {lightboxOpen && (
+                    <ImageLightbox
+                        images={images}
+                        initialIndex={selectedImage}
+                        alt={car.model}
+                        onClose={() => setLightboxOpen(false)}
+                    />
+                )}
+            </AnimatePresence>
             <div className="container px-4 mx-auto py-8">
                 {/* Header */}
                 <div className="mb-8 text-center">
@@ -124,14 +304,29 @@ export function CarDetailsClient({ carId }: CarDetailsClientProps) {
                     <div className="space-y-8">
                         {/* Images Gallery */}
                         <div className="space-y-4">
-                            <div className="relative aspect-[16/10] overflow-hidden rounded-xl border border-gray-100 bg-gray-50 shadow-md">
+                            <div
+                                className="relative aspect-[16/10] overflow-hidden rounded-xl border border-gray-100 bg-gray-50 shadow-md cursor-pointer group"
+                                onClick={() => setLightboxOpen(true)}
+                                role="button"
+                                tabIndex={0}
+                                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setLightboxOpen(true); }}
+                                aria-label="Cliquez pour voir en plein écran"
+                            >
                                 <Image
                                     src={images[selectedImage].image}
                                     alt={car.model}
                                     fill
-                                    className="object-cover"
+                                    className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                                     priority
                                 />
+                                {/* Fullscreen hint overlay */}
+                                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors duration-300 flex items-center justify-center">
+                                    <div className="opacity-0 group-hover:opacity-100 transition-all duration-300 transform scale-90 group-hover:scale-100">
+                                        <div className="bg-black/60 backdrop-blur-sm text-white rounded-full p-3 shadow-lg">
+                                            <Maximize2 className="h-6 w-6" />
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                             <div className="grid grid-cols-5 gap-3">
                                 {images.map((img, idx) => (
