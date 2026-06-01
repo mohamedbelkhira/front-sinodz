@@ -79,6 +79,16 @@ export interface Container {
   societe_maritime?: SocieteMaritime;
 }
 
+export interface Paiement {
+  id: number;
+  amount: number;
+  payment_date: string;
+  payment_method: string;
+  notes?: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
 export interface Command {
   id: number;
   commandNumber: string;
@@ -102,6 +112,7 @@ export interface Command {
     car_model?: Car;
   };
   container: Container | null;
+  paiements?: Paiement[];
 }
 
 export interface CommandRequest {

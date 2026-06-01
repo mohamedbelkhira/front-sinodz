@@ -90,12 +90,23 @@ export async function createCommand(data: CommandRequest): Promise<void> {
     }
     const res = await fetch(`${API_BASE_URL}/commandes`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+        },
         body: JSON.stringify(data),
     });
     if (!res.ok) {
         const errorData = await res.json().catch(() => ({}));
-        throw new Error(errorData.message || "Failed to create command");
+        
+        if (res.status === 422) {
+            if (errorData?.errors?.partner_code) {
+                throw new Error("Le code partenaire saisi est introuvable ou invalide.");
+            }
+            throw new Error("Certaines informations saisies sont invalides. Veuillez vérifier le formulaire.");
+        }
+        
+        throw new Error("Une erreur inattendue est survenue lors de l'envoi de votre commande.");
     }
 }
 
@@ -147,13 +158,13 @@ export async function getCar(id: number): Promise<Car | undefined> {
     return transformCarImages(car);
 }
 
-export async function getCommand(commandNumber: string): Promise<Command | null> {
+export async function getCommand(commandNumber: string, phone: string): Promise<Command | null> {
     if (USE_MOCK) {
         await new Promise(resolve => setTimeout(resolve, 1000));
         return MOCK_COMMANDS[commandNumber] || null;
     }
 
-    const res = await fetch(`${API_BASE_URL}/commandes/${commandNumber}`);
+    const res = await fetch(`${API_BASE_URL}/commandes/${commandNumber}?phone=${encodeURIComponent(phone)}`);
     if (!res.ok) {
         if (res.status === 404) return null;
         throw new Error("Failed to fetch command");

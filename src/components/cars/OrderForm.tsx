@@ -117,11 +117,6 @@ export function OrderForm({ carModel, variants, colors, selectedVariant, onVaria
                 <CardDescription>Remplissez le formulaire ci-dessous et nous vous recontacterons.</CardDescription>
             </CardHeader>
             <CardContent>
-                {error && (
-                    <div className="bg-red-50 border border-red-200 text-red-600 p-3 rounded-md mb-4 text-sm">
-                        {error}
-                    </div>
-                )}
                 <form onSubmit={handleSubmit} className="space-y-4">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="space-y-2">
@@ -264,6 +259,12 @@ export function OrderForm({ carModel, variants, colors, selectedVariant, onVaria
                                 <span className="text-secondary font-medium">{carModel} | {selectedVariant.color}</span>
                                 <span className="font-bold text-secondary">Total: {(selectedVariant.price + selectedVariant.taxe_price).toLocaleString()} DZD</span>
                             </div>
+                        </div>
+                    )}
+
+                    {error && (
+                        <div className="bg-red-50 border border-red-200 text-red-600 p-3 rounded-md text-sm text-center font-medium">
+                            {error}
                         </div>
                     )}
 

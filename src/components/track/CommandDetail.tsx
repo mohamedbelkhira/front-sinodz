@@ -25,28 +25,29 @@ import { formatDate } from "@/lib/utils";
 
 interface CommandDetailProps {
     command: Command;
+    onBack?: () => void;
 }
 
 const getStatusConfig = (status: string) => {
     const statusLower = status.toLowerCase();
 
     if (statusLower === "delivered" || statusLower === "livré") {
-        return { color: "bg-green-500", text: "Livré", icon: CheckCircle, progress: 100 };
+        return { color: "bg-green-500", text: "Livré", icon: CheckCircle, progress: 100, message: "Félicitations ! Votre véhicule a été livré et réceptionné avec succès." };
     } else if (statusLower === "arrived" || statusLower === "arrivé") {
-        return { color: "bg-green-600", text: "Arrivé", icon: Package, progress: 80 };
-    } else if (statusLower === "in shipping" || statusLower === "en transit" || statusLower === "shipping") {
-        return { color: "bg-blue-500", text: "En Transit", icon: Truck, progress: 60 };
+        return { color: "bg-green-600", text: "Arrivé", icon: Package, progress: 85, message: "Votre véhicule est arrivé au port. Nos équipes ont entamé les procédures de dédouanement." };
+    } else if (statusLower === "in_shipping" || statusLower === "in shipping" || statusLower === "en expédition" || statusLower === "en transit" || statusLower === "shipping") {
+        return { color: "bg-blue-500", text: "En expédition", icon: Truck, progress: 65, message: "Votre véhicule a été expédié et est en cours d'acheminement maritime. Il arrivera bientôt au port de destination." };
     } else if (statusLower === "purchased" || statusLower === "acheté") {
-        return { color: "bg-purple-500", text: "Acheté", icon: Package, progress: 40 };
+        return { color: "bg-purple-500", text: "Acheté", icon: CreditCard, progress: 50, message: "Votre véhicule a été acheté avec succès et est actuellement en préparation pour son expédition." };
     } else if (statusLower === "confirmed" || statusLower === "confirmé") {
-        return { color: "bg-indigo-500", text: "Confirmé", icon: CheckCircle, progress: 30 };
+        return { color: "bg-indigo-500", text: "Confirmé", icon: CheckCircle, progress: 30, message: "Votre commande est confirmée. Nous procédons actuellement à l'achat du véhicule auprès de notre fournisseur." };
     } else if (statusLower === "pending" || statusLower === "en attente") {
-        return { color: "bg-yellow-500", text: "En Attente", icon: Clock, progress: 10 };
+        return { color: "bg-yellow-500", text: "En attente", icon: Clock, progress: 15, message: "Votre commande est en cours de traitement. Veuillez régler l'acompte de 30% du prix du véhicule pour confirmer votre commande." };
     } else if (statusLower === "cancelled" || statusLower === "annulé") {
-        return { color: "bg-red-500", text: "Annulé", icon: AlertCircle, progress: 0 };
+        return { color: "bg-red-500", text: "Annulé", icon: AlertCircle, progress: 0, message: "Votre commande a été annulée." };
     }
 
-    return { color: "bg-gray-500", text: status, icon: Package, progress: 0 };
+    return { color: "bg-gray-500", text: status, icon: Package, progress: 0, message: "" };
 };
 
 const getPaymentStatusConfig = (status: string) => {
@@ -63,7 +64,7 @@ const getPaymentStatusConfig = (status: string) => {
     return { color: "bg-gray-500", text: status };
 };
 
-export function CommandDetail({ command }: CommandDetailProps) {
+export function CommandDetail({ command, onBack }: CommandDetailProps) {
     const statusConfig = getStatusConfig(command.status);
     const paymentConfig = getPaymentStatusConfig(command.paymentStatus);
     const StatusIcon = statusConfig.icon;
@@ -82,23 +83,21 @@ export function CommandDetail({ command }: CommandDetailProps) {
                     <Button
                         variant="ghost"
                         className="text-white hover:bg-white/10 mb-6"
-                        asChild
+                        onClick={onBack}
                     >
-                        <Link href="/track">
-                            <ArrowLeft className="h-4 w-4 mr-2" />
-                            Retour à la recherche
-                        </Link>
+                        <ArrowLeft className="h-4 w-4 mr-2" />
+                        Retour à la recherche
                     </Button>
 
                     <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                         <div>
-                            <p className="text-gray-400 mb-2">Numéro de commande</p>
-                            <h1 className="text-4xl md:text-5xl font-bold text-white">
+                            <p className="text-gray-400 mb-2 text-sm sm:text-base">Numéro de commande</p>
+                            <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white break-all">
                                 {command.commandNumber}
                             </h1>
                         </div>
-                        <Badge className={`${statusConfig.color} text-white px-6 py-3 text-lg flex items-center gap-2 w-fit`}>
-                            <StatusIcon className="h-5 w-5" />
+                        <Badge className={`${statusConfig.color} text-white px-4 py-2 sm:px-6 sm:py-3 text-base sm:text-lg flex items-center gap-2 w-fit`}>
+                            <StatusIcon className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
                             {statusConfig.text}
                         </Badge>
                     </div>
@@ -131,32 +130,41 @@ export function CommandDetail({ command }: CommandDetailProps) {
                                     </div>
 
                                     {/* Timeline Steps */}
-                                    <div className="flex justify-between text-xs mt-4">
-                                        <div className="flex flex-col items-center gap-2 flex-1">
-                                            <div className={`p-3 rounded-full ${statusConfig.progress >= 30 ? "bg-primary text-white" : "bg-gray-200 text-gray-400"}`}>
-                                                <Package className="h-6 w-6" />
-                                            </div>
-                                            <span className={`font-medium text-center ${statusConfig.progress >= 30 ? "text-primary" : "text-gray-400"}`}>
-                                                Confirmé
-                                            </span>
-                                        </div>
-                                        <div className="flex flex-col items-center gap-2 flex-1">
-                                            <div className={`p-3 rounded-full ${statusConfig.progress >= 60 ? "bg-primary text-white" : "bg-gray-200 text-gray-400"}`}>
-                                                <Truck className="h-6 w-6" />
-                                            </div>
-                                            <span className={`font-medium text-center ${statusConfig.progress >= 60 ? "text-primary" : "text-gray-400"}`}>
-                                                En Transit
-                                            </span>
-                                        </div>
-                                        <div className="flex flex-col items-center gap-2 flex-1">
-                                            <div className={`p-3 rounded-full ${statusConfig.progress >= 100 ? "bg-primary text-white" : "bg-gray-200 text-gray-400"}`}>
-                                                <CheckCircle className="h-6 w-6" />
-                                            </div>
-                                            <span className={`font-medium text-center ${statusConfig.progress >= 100 ? "text-primary" : "text-gray-400"}`}>
-                                                Livré
-                                            </span>
-                                        </div>
+                                    <div className="flex justify-between text-xs mt-4 relative">
+                                        {[
+                                            { label: "En attente", icon: Clock, threshold: 15 },
+                                            { label: "Confirmé", icon: CheckCircle, threshold: 30 },
+                                            { label: "Acheté", icon: CreditCard, threshold: 50 },
+                                            { label: "Expédié", icon: Truck, threshold: 65 },
+                                            { label: "Arrivé", icon: Package, threshold: 85 },
+                                            { label: "Livré", icon: CheckCircle, threshold: 100 }
+                                        ].map((step, index) => {
+                                            const Icon = step.icon;
+                                            const isActive = statusConfig.progress >= step.threshold;
+                                            return (
+                                                <div key={index} className="flex flex-col items-center gap-2 flex-1">
+                                                    <div className={`p-2 md:p-3 rounded-full z-10 shrink-0 ${isActive ? "bg-primary text-white shadow-md shadow-primary/20" : "bg-gray-200 text-gray-400"}`}>
+                                                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
+                                                    </div>
+                                                    <span className={`font-medium text-center text-[9px] sm:text-[10px] md:text-xs leading-tight ${isActive ? "text-primary" : "text-gray-400"}`}>
+                                                        {step.label}
+                                                    </span>
+                                                </div>
+                                            );
+                                        })}
                                     </div>
+
+                                    {/* Status Message Alert */}
+                                    {statusConfig.message && (
+                                        <div className="mt-8 bg-blue-50/50 border border-blue-100 rounded-lg p-4 flex items-start gap-3 shadow-sm animate-fade-in">
+                                            <div className="bg-blue-100 p-1.5 rounded-full shrink-0">
+                                                <AlertCircle className="h-4 w-4 text-blue-600" />
+                                            </div>
+                                            <p className="text-sm text-blue-900 leading-relaxed font-medium pt-0.5">
+                                                {statusConfig.message}
+                                            </p>
+                                        </div>
+                                    )}
                                 </div>
 
                                 {/* Dates */}
@@ -195,17 +203,30 @@ export function CommandDetail({ command }: CommandDetailProps) {
                                     <Separator />
 
                                     <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                                        {command.color && (
-                                            <div>
-                                                <p className="text-sm text-muted-foreground mb-1">Couleur</p>
-                                                <p className="font-medium">{command.color}</p>
-                                            </div>
-                                        )}
-                                        {command.car_variant?.color && !command.color && (
-                                            <div>
-                                                <p className="text-sm text-muted-foreground mb-1">Variante</p>
-                                                <p className="font-medium">{command.car_variant.color}</p>
-                                            </div>
+                                        {command.car_variant && (
+                                            <>
+                                                <div>
+                                                    <p className="text-sm text-muted-foreground mb-1">Année</p>
+                                                    <p className="font-medium">{command.car_variant.year}</p>
+                                                </div>
+                                                <div>
+                                                    <p className="text-sm text-muted-foreground mb-1">Kilométrage</p>
+                                                    <p className="font-medium">{command.car_variant.mileage} km</p>
+                                                </div>
+                                                <div>
+                                                    <p className="text-sm text-muted-foreground mb-1">Variante</p>
+                                                    <p className="font-medium capitalize">
+                                                        {command.car_variant.condition === 'new_under_3_years' ? 'Neuf -3 ans' 
+                                                        : command.car_variant.condition === 'used_under_3_years' ? 'Occasion -3 ans' 
+                                                        : command.car_variant.condition === 'new' ? 'Neuf' 
+                                                        : command.car_variant.condition}
+                                                    </p>
+                                                </div>
+                                                <div>
+                                                    <p className="text-sm text-muted-foreground mb-1">Couleur</p>
+                                                    <p className="font-medium">{command.color || command.car_variant.color}</p>
+                                                </div>
+                                            </>
                                         )}
                                         {carModel && (
                                             <>
@@ -227,10 +248,6 @@ export function CommandDetail({ command }: CommandDetailProps) {
                                                 </div>
                                             </>
                                         )}
-                                        <div>
-                                            <p className="text-sm text-muted-foreground mb-1">Prix variante</p>
-                                            <p className="font-medium">{command.car_variant?.price?.toLocaleString()} DZD</p>
-                                        </div>
                                     </div>
 
                                     <Separator />
@@ -335,11 +352,21 @@ export function CommandDetail({ command }: CommandDetailProps) {
 
                                     <div className="space-y-3">
                                         <div className="flex justify-between">
-                                            <span className="text-muted-foreground">Prix total</span>
-                                            <span className="font-semibold">{command.totalPrice.toLocaleString()} DZD</span>
+                                            <span className="text-muted-foreground">Prix arrivé</span>
+                                            <span className="font-semibold">{command.price.toLocaleString()} DZD</span>
                                         </div>
                                         <div className="flex justify-between">
-                                            <span className="text-muted-foreground">Acompte versé</span>
+                                            <span className="text-muted-foreground">Prix douane</span>
+                                            <span className="font-semibold">{command.delivery_price.toLocaleString()} DZD</span>
+                                        </div>
+                                        <Separator />
+                                        <div className="flex justify-between">
+                                            <span className="font-semibold">Prix total</span>
+                                            <span className="font-bold">{command.totalPrice.toLocaleString()} DZD</span>
+                                        </div>
+                                        <Separator />
+                                        <div className="flex justify-between">
+                                            <span className="text-muted-foreground">Montant payé</span>
                                             <span className="font-semibold text-green-600">{command.deposit.toLocaleString()} DZD</span>
                                         </div>
                                         <Separator />
@@ -350,7 +377,7 @@ export function CommandDetail({ command }: CommandDetailProps) {
                                     </div>
 
                                     {/* Payment Progress Bar */}
-                                    <div className="mt-4">
+                                    <div className="mt-4 mb-6">
                                         <div className="flex justify-between text-xs mb-1">
                                             <span className="text-muted-foreground">Progression</span>
                                             <span className="font-medium">{Math.round(progress)}%</span>
@@ -362,46 +389,31 @@ export function CommandDetail({ command }: CommandDetailProps) {
                                             />
                                         </div>
                                     </div>
+
+                                    {/* Historique des paiements */}
+                                    {command.paiements && command.paiements.length > 0 && (
+                                        <div className="mt-6 pt-4 border-t border-gray-100">
+                                            <h4 className="text-sm font-semibold mb-3 text-secondary">Historique des paiements</h4>
+                                            <div className="space-y-3">
+                                                {command.paiements.map((payment) => (
+                                                    <div key={payment.id} className="flex justify-between items-center p-3 bg-gray-50 rounded-lg border border-gray-100">
+                                                        <div>
+                                                            <p className="font-medium text-sm text-green-600">{Number(payment.amount).toLocaleString()} DZD</p>
+                                                            <p className="text-xs text-muted-foreground capitalize">{payment.payment_method}</p>
+                                                        </div>
+                                                        <div className="text-right">
+                                                            <p className="text-xs font-medium text-gray-600">{formatDate(payment.payment_date)}</p>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
                                 </div>
                             </CardContent>
                         </Card>
 
-                        {/* Client Information */}
-                        <Card className="border-gray-200 shadow-elegant-lg animate-fade-in" style={{ animationDelay: "500ms" }}>
-                            <CardHeader>
-                                <CardTitle className="flex items-center gap-2">
-                                    <User className="h-5 w-5 text-primary" />
-                                    Informations client
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="space-y-3">
-                                <div>
-                                    <p className="text-sm text-muted-foreground mb-1">Nom complet</p>
-                                    <p className="font-medium">{command.client.firstName} {command.client.lastName}</p>
-                                </div>
-                                {command.client.email && (
-                                    <div>
-                                        <p className="text-sm text-muted-foreground mb-1">Email</p>
-                                        <p className="font-medium text-sm">{command.client.email}</p>
-                                    </div>
-                                )}
-                                <div>
-                                    <p className="text-sm text-muted-foreground mb-1">Téléphone</p>
-                                    <p className="font-medium">{command.client.phoneNumber}</p>
-                                </div>
-                                <Separator />
-                                <div>
-                                    <p className="text-sm text-muted-foreground mb-1 flex items-center gap-1">
-                                        <MapPin className="h-3 w-3" />
-                                        Adresse
-                                    </p>
-                                    {command.client.address && (
-                                        <p className="font-medium text-sm">{command.client.address}</p>
-                                    )}
-                                    <p className="text-sm text-muted-foreground mt-1">{command.client.wilaya}</p>
-                                </div>
-                            </CardContent>
-                        </Card>
+
                     </div>
                 </div>
             </div>
