@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import { MapPin, Search, Loader2, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,11 +10,38 @@ import { Command } from "@/types";
 import { CommandDetail } from "@/components/track/CommandDetail";
 
 export default function TrackPage() {
+    const searchParams = useSearchParams();
     const [commandNumber, setCommandNumber] = useState("");
     const [phoneNumber, setPhoneNumber] = useState("");
     const [command, setCommand] = useState<Command | null>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
+
+    // Auto-load from URL params (e.g. /track?cmd=CMD-123&phone=0555...)
+    useEffect(() => {
+        const cmd = searchParams.get("cmd");
+        const phone = searchParams.get("phone");
+        if (cmd && phone) {
+            setCommandNumber(cmd);
+            setPhoneNumber(phone);
+            // Auto-trigger search
+            (async () => {
+                setLoading(true);
+                try {
+                    const result = await getCommand(cmd, phone);
+                    if (result) {
+                        setCommand(result);
+                    } else {
+                        setError("Aucune commande trouvée avec ces informations. Veuillez vérifier votre numéro de commande et téléphone.");
+                    }
+                } catch {
+                    setError("Une erreur est survenue lors de la recherche. Veuillez réessayer plus tard.");
+                } finally {
+                    setLoading(false);
+                }
+            })();
+        }
+    }, [searchParams]);
 
     const handleSearch = async (e: React.FormEvent) => {
         e.preventDefault();
