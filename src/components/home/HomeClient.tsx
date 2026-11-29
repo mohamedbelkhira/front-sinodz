@@ -92,49 +92,50 @@ export default function HomeClient() {
             </div>
           </div>
 
-          {/* Spatial Hero Visual Card */}
-          <div className="hero-visual spatial-perspective group relative overflow-hidden rounded-2xl border border-white/60 bg-[#f0f2ee] shadow-[0_20px_50px_-15px_rgba(23,44,37,0.12)]">
-            <Image
-              src="/brand/hero-car.jpg"
-              alt="SinoDZ — Importation automobile directe Chine & Algérie"
-              fill
-              priority
-              sizes="(max-width: 900px) 100vw, 50vw"
-              className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
+          {/* Frameless Artistic Hero Vehicle */}
+          <div className="relative flex flex-col items-center justify-center lg:py-4">
+            {/* Soft Ambient Glow Behind Car */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-10 top-1/2 h-44 -translate-y-1/2 rounded-full bg-brand-green/12 blur-[75px]"
             />
 
-            {/* Top Floating Glass Badge */}
-            <div className="absolute left-4 top-4 z-10 flex items-center gap-2 rounded-full border border-white/70 bg-white/85 px-3.5 py-1.5 shadow-[0_4px_16px_rgba(0,0,0,0.06)] backdrop-blur-md">
-              <Sparkles size={13} className="text-brand-green" />
-              <span className="text-xs font-bold tracking-wider text-secondary">
-                LA SÉLECTION SINODZ
+            {/* Floating Transparent Car Illustration */}
+            <div className="relative w-full max-w-[640px]">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-1 left-1/2 h-6 w-[82%] -translate-x-1/2 rounded-full bg-[#172c25]/18 blur-xl"
+              />
+              <Image
+                src="/brand/hero-car.png"
+                alt="SinoDZ — Importation automobile directe Chine & Algérie"
+                width={1021}
+                height={461}
+                priority
+                sizes="(max-width: 900px) 100vw, 50vw"
+                className="relative z-10 h-auto w-full object-contain drop-shadow-[0_16px_26px_rgba(23,44,37,0.14)] transition-transform duration-700 ease-out hover:scale-[1.02]"
+              />
+            </div>
+
+            {/* Minimal Floating Glass Pill */}
+            <Link
+              href="/cars"
+              className="group relative z-20 mt-4 inline-flex items-center gap-4 rounded-full border border-white/80 bg-white/85 py-2 pl-4 pr-2 shadow-[0_12px_32px_-8px_rgba(23,44,37,0.12)] backdrop-blur-xl transition-all hover:-translate-y-0.5 hover:shadow-[0_16px_36px_-8px_rgba(23,44,37,0.18)]"
+            >
+              <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brand-green">
+                <Sparkles size={13} />
+                La Sélection SinoDZ
               </span>
-            </div>
-
-            {/* Bottom Floating Glass Card */}
-            <div className="absolute inset-x-4 bottom-4 z-10 flex items-center justify-between gap-4 rounded-xl border border-white/80 bg-white/90 p-4 shadow-[0_16px_36px_-8px_rgba(23,44,37,0.14)] backdrop-blur-xl">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-brand-green">
-                  Chine &amp; Algérie · Sur mesure
-                </p>
-                <h2 className="mt-1 text-lg font-bold text-secondary">
-                  Neuf (0 km) &amp; Moins de 3 ans
-                </h2>
-                <p className="mt-0.5 text-xs font-medium text-muted-foreground">
-                  {cars.length > 0
-                    ? `${cars.length} modèle${cars.length > 1 ? "s" : ""} disponible${cars.length > 1 ? "s" : ""} · Fret & douane détaillés`
-                    : "Catalogue mis à jour en temps réel"}
-                </p>
-              </div>
-
-              <Link
-                href="/cars"
-                aria-label="Explorer le catalogue SinoDZ"
-                className="flex size-11 shrink-0 items-center justify-center rounded-full bg-secondary text-white shadow-md transition-all hover:scale-105 hover:bg-brand-green active:scale-95"
-              >
-                <ArrowUpRight size={18} />
-              </Link>
-            </div>
+              <span className="h-3.5 w-px bg-[#dfe4df]" aria-hidden="true" />
+              <span className="text-xs font-medium text-secondary">
+                {cars.length > 0
+                  ? `${cars.length} modèle${cars.length > 1 ? "s" : ""} · Neuf & -3 ans`
+                  : "Chine & Algérie"}
+              </span>
+              <span className="flex size-8 items-center justify-center rounded-full bg-secondary text-white transition-colors group-hover:bg-brand-green">
+                <ArrowUpRight size={15} />
+              </span>
+            </Link>
           </div>
         </div>
       </section>
