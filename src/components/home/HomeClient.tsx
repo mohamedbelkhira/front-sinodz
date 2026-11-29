@@ -1,14 +1,13 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowRight, ArrowUpRight, Ship, MapPin, ClipboardCheck, MessageCircle, ChevronDown, Route, CarFront, Sparkles } from "lucide-react";
 import { Car } from "@/types";
 import { getCars } from "@/lib/api";
-import { formatPrice, startingPrice } from "@/lib/presentation";
 import { CarCard } from "@/components/cars/CarCard";
 import { CarCardSkeleton } from "@/components/cars/CarCardSkeleton";
-import { VehicleImage } from "@/components/cars/VehicleImage";
 
 const steps = [
   { title: "Trouvez votre véhicule", text: "Explorez les modèles, leurs variantes et le détail des prix en toute transparence." },
@@ -38,10 +37,6 @@ export default function HomeClient() {
       active = false;
     };
   }, []);
-
-  const hero =
-    cars.find((car) => car.location === "Chine" && car.model.toLowerCase().includes("coolray") && car.images.length) ||
-    cars.find((car) => car.images.length);
 
   const stockCars = cars.filter((car) => car.location === "Algérie");
   const importCars = cars.filter((car) => car.location === "Chine").slice(0, 6);
@@ -98,18 +93,15 @@ export default function HomeClient() {
           </div>
 
           {/* Spatial Hero Visual Card */}
-          <div className="hero-visual spatial-perspective group relative overflow-hidden rounded-2xl border border-white/60 bg-[#e8ece7] shadow-[0_20px_50px_-15px_rgba(23,44,37,0.12)]">
-            {loading ? (
-              <div className="absolute inset-0 animate-pulse bg-[#e1e6e0]" />
-            ) : (
-              <VehicleImage
-                src={hero?.images[0]?.image}
-                alt={hero?.model || "Sélection SinoDZ"}
-                priority
-                sizes="(max-width: 900px) 100vw, 50vw"
-                className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-              />
-            )}
+          <div className="hero-visual spatial-perspective group relative overflow-hidden rounded-2xl border border-white/60 bg-[#f0f2ee] shadow-[0_20px_50px_-15px_rgba(23,44,37,0.12)]">
+            <Image
+              src="/brand/hero-car.jpg"
+              alt="SinoDZ — Importation automobile directe Chine & Algérie"
+              fill
+              priority
+              sizes="(max-width: 900px) 100vw, 50vw"
+              className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
+            />
 
             {/* Top Floating Glass Badge */}
             <div className="absolute left-4 top-4 z-10 flex items-center gap-2 rounded-full border border-white/70 bg-white/85 px-3.5 py-1.5 shadow-[0_4px_16px_rgba(0,0,0,0.06)] backdrop-blur-md">
@@ -120,29 +112,29 @@ export default function HomeClient() {
             </div>
 
             {/* Bottom Floating Glass Card */}
-            {hero && (
-              <div className="absolute inset-x-4 bottom-4 z-10 flex items-center justify-between gap-4 rounded-xl border border-white/80 bg-white/90 p-4 shadow-[0_16px_36px_-8px_rgba(23,44,37,0.14)] backdrop-blur-xl">
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-brand-green">
-                    {hero.brand.name} · {hero.location === "Algérie" ? "En stock en Algérie" : "À importer de Chine"}
-                  </p>
-                  <h2 className="mt-1 text-lg font-bold text-secondary">{hero.model}</h2>
-                  <p className="mt-0.5 text-xs font-medium text-muted-foreground">
-                    {startingPrice(hero)
-                      ? `À partir de ${formatPrice(startingPrice(hero)!)} · véhicule + douane`
-                      : "Prix sur demande"}
-                  </p>
-                </div>
-
-                <Link
-                  href={`/cars/${hero.id}`}
-                  aria-label={`Découvrir ${hero.model}`}
-                  className="flex size-11 shrink-0 items-center justify-center rounded-full bg-secondary text-white shadow-md transition-all hover:bg-brand-green hover:scale-105 active:scale-95"
-                >
-                  <ArrowUpRight size={18} />
-                </Link>
+            <div className="absolute inset-x-4 bottom-4 z-10 flex items-center justify-between gap-4 rounded-xl border border-white/80 bg-white/90 p-4 shadow-[0_16px_36px_-8px_rgba(23,44,37,0.14)] backdrop-blur-xl">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-brand-green">
+                  Chine &amp; Algérie · Sur mesure
+                </p>
+                <h2 className="mt-1 text-lg font-bold text-secondary">
+                  Neuf (0 km) &amp; Moins de 3 ans
+                </h2>
+                <p className="mt-0.5 text-xs font-medium text-muted-foreground">
+                  {cars.length > 0
+                    ? `${cars.length} modèle${cars.length > 1 ? "s" : ""} disponible${cars.length > 1 ? "s" : ""} · Fret & douane détaillés`
+                    : "Catalogue mis à jour en temps réel"}
+                </p>
               </div>
-            )}
+
+              <Link
+                href="/cars"
+                aria-label="Explorer le catalogue SinoDZ"
+                className="flex size-11 shrink-0 items-center justify-center rounded-full bg-secondary text-white shadow-md transition-all hover:scale-105 hover:bg-brand-green active:scale-95"
+              >
+                <ArrowUpRight size={18} />
+              </Link>
+            </div>
           </div>
         </div>
       </section>
