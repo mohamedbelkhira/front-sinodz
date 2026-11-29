@@ -5,17 +5,21 @@ import { useState, useRef, useCallback, MouseEvent } from "react";
 import { ArrowUpRight, ChevronLeft, ChevronRight, Fuel, Settings2, MapPin, Ship } from "lucide-react";
 import { Car } from "@/types";
 import { getAvailableVariants } from "@/lib/carAvailability";
-import { formatNumber, startingPrice } from "@/lib/presentation";
+import { formatNumber, hasTvn, startingPrice, startingVariant, TVN_AMOUNT } from "@/lib/presentation";
 import { VehicleImage } from "./VehicleImage";
 
 export function CarCard({ car }: { car: Car }) {
   const [image, setImage] = useState(0);
+  const [preloadAll, setPreloadAll] = useState(false);
   const [tilt, setTilt] = useState({ x: 0, y: 0, glareX: 50, glareY: 50, isHovered: false });
   const cardRef = useRef<HTMLElement>(null);
 
   const price = startingPrice(car);
+  const firstVariant = startingVariant(car);
   const stock = car.location === "Algérie";
   const variants = getAvailableVariants(car.variants);
+  const hasNewVariant = variants.some((v) => hasTvn(v.condition));
+  const startingIncludesTvn = hasTvn(firstVariant?.condition);
 
   const handleMouseMove = useCallback((e: MouseEvent<HTMLElement>) => {
     if (!cardRef.current) return;
@@ -46,6 +50,9 @@ export function CarCard({ car }: { car: Car }) {
   return (
     <article
       ref={cardRef}
+      onMouseEnter={() => setPreloadAll(true)}
+      onTouchStart={() => setPreloadAll(true)}
+      onFocus={() => setPreloadAll(true)}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       style={{
@@ -69,8 +76,27 @@ export function CarCard({ car }: { car: Car }) {
       {/* Visual media banner */}
       <div className="relative aspect-[1.5] overflow-hidden bg-muted">
         <Link href={`/cars/${car.id}`} aria-label={`Découvrir ${car.model}`} className="absolute inset-0">
-          <div className="size-full transition-transform duration-700 ease-out group-hover:scale-105">
-            <VehicleImage src={car.images[image]?.image} alt={car.model} />
+          <div className="relative size-full transition-transform duration-700 ease-out group-hover:scale-105">
+            {car.images.length > 0 ? (
+              car.images.map((img, idx) =>
+                preloadAll || idx === 0 || idx === image ? (
+                  <div
+                    key={img.id ?? idx}
+                    className={`absolute inset-0 transition-opacity duration-200 ease-out ${
+                      idx === image ? "z-[1] opacity-100" : "pointer-events-none z-0 opacity-0"
+                    }`}
+                  >
+                    <VehicleImage
+                      src={img.image}
+                      alt={`${car.model} — photo ${idx + 1}`}
+                      loading={preloadAll || idx === 0 ? "eager" : "lazy"}
+                    />
+                  </div>
+                ) : null
+              )
+            ) : (
+              <VehicleImage alt={car.model} />
+            )}
           </div>
         </Link>
 
@@ -88,6 +114,20 @@ export function CarCard({ car }: { car: Car }) {
           {stock ? <MapPin size={12} /> : <Ship size={12} />}
           {stock ? "En Algérie" : "À importer"}
         </span>
+
+        {/* Carousel indicator dots */}
+        {car.images.length > 1 && (
+          <div className="glass-badge pointer-events-none absolute bottom-3 left-3 z-10 flex items-center gap-1 rounded-full px-2.5 py-1.5">
+            {car.images.map((img, idx) => (
+              <span
+                key={img.id ?? idx}
+                className={`h-1.5 rounded-full transition-all duration-200 ${
+                  idx === image ? "w-4 bg-brand-green" : "w-1.5 bg-secondary/30"
+                }`}
+              />
+            ))}
+          </div>
+        )}
 
         {/* Carousel controls */}
         {car.images.length > 1 && (
@@ -157,6 +197,14 @@ export function CarCard({ car }: { car: Car }) {
                 "Prix sur demande"
               )}
             </p>
+            {hasNewVariant && (
+              <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-brand-green/20 bg-brand-green/5 px-2.5 py-1 text-[11px] font-semibold text-brand-green backdrop-blur-sm">
+                <span className="size-1.5 rounded-full bg-brand-green" />
+                {startingIncludesTvn
+                  ? `Inclut TVN (Neuf 0 km) : ${formatNumber(TVN_AMOUNT)} DZD`
+                  : `TVN +${formatNumber(TVN_AMOUNT)} DZD (variante Neuf 0 km)`}
+              </div>
+            )}
           </div>
 
           <div className="mt-4 flex items-center justify-between gap-2">
