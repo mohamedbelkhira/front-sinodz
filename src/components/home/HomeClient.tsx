@@ -170,26 +170,26 @@ export default function HomeClient() {
         </div>
       </section>
 
-      {/* SECTION 1: EN STOCK EN ALGÉRIE (DISPONIBILITÉ IMMÉDIATE) */}
-      <section className="page-container section-space" id="stock">
+      {/* SECTION 1: IMPORTATION DIRECTE DE CHINE (SUR COMMANDE) */}
+      <section className="page-container section-space" id="import">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-brand-green/25 bg-brand-green/8 px-3.5 py-1.5 text-xs font-bold uppercase tracking-[.12em] text-brand-green">
-              <span className="size-2 rounded-full bg-brand-green animate-pulse" />
-              <span>Disponibilité Immédiate · En Stock</span>
+            <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3.5 py-1.5 text-xs font-bold uppercase tracking-[.12em] text-primary">
+              <Ship size={14} />
+              <span>Importation Directe · Sélection Chine</span>
             </div>
-            <h2 className="section-title mt-3">Prêts à partir, déjà en Algérie.</h2>
+            <h2 className="section-title mt-3">Sur commande, au tarif direct d’usine.</h2>
             <p className="body-copy mt-2 max-w-xl text-base">
-              Véhicules physiquement présents sur le sol algérien. Visite possible, formalités de cession rapides et prise de possession immédiate.
+              Sélectionnez le modèle et la finition de votre choix en Chine. Estimation des droits de douane transparente et suivi d’embarquement maritime en direct.
             </p>
           </div>
-          <Link href="/cars/stock" className="text-link group font-semibold text-brand-green">
-            <span>Voir tout le stock en Algérie</span>
+          <Link href="/cars/import" className="text-link group font-semibold text-primary">
+            <span>Voir tout le catalogue d’importation</span>
             <ArrowUpRight size={17} className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </Link>
         </div>
 
-        {/* Stock Cars Grid */}
+        {/* Import Cars Grid */}
         <div className="mt-8">
           {loading ? (
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -199,33 +199,44 @@ export default function HomeClient() {
             </div>
           ) : error ? (
             <div className="empty-state" role="alert">
-              <h2>Le catalogue de stock est momentanément indisponible.</h2>
+              <h2>Le catalogue d’importation est momentanément indisponible.</h2>
               <p>Réessayez dans quelques instants ou contactez notre équipe.</p>
               <button className="action-secondary" onClick={() => window.location.reload()}>
                 Réessayer
               </button>
             </div>
-          ) : stockCars.length ? (
+          ) : importCars.length ? (
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {stockCars.map((car) => (
+              {importCars.map((car) => (
                 <CarCard key={car.id} car={car} />
               ))}
             </div>
           ) : (
             <div className="empty-state">
               <CarFront className="mx-auto text-muted-foreground" size={36} />
-              <h2>Aucun véhicule actuellement en stock local.</h2>
-              <p>Consultez nos arrivages à importer ou contactez notre équipe pour une réservation anticipée.</p>
+              <h2>La sélection évolue.</h2>
+              <p>Contactez-nous pour connaître les prochains arrivages de Chine.</p>
               <Link href="/contact" className="action-secondary">
                 Nous contacter
               </Link>
             </div>
           )}
         </div>
+
+        {/* Bottom Catalog Expansion Pill */}
+        <div className="mt-12 flex justify-center">
+          <Link
+            href="/cars/import"
+            className="action-secondary group glass-badge inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold shadow-sm transition-all hover:shadow-md"
+          >
+            <span>Découvrir tous les modèles à importer de Chine</span>
+            <ArrowRight size={15} className="transition-transform group-hover:translate-x-1" />
+          </Link>
+        </div>
       </section>
 
-      {/* SECTION 2: IMPORTATION DIRECTE DE CHINE (SUR COMMANDE) */}
-      <section className="relative overflow-hidden border-t border-[#dfe5df] bg-[#f4f7f3]/50 py-20" id="import">
+      {/* SECTION 2: EN STOCK EN ALGÉRIE (DISPONIBILITÉ IMMÉDIATE) */}
+      <section className="relative overflow-hidden border-t border-[#dfe5df] bg-[#f4f7f3]/50 py-20" id="stock">
         {/* Subtle Ambient Light */}
         <div
           aria-hidden="true"
@@ -235,22 +246,22 @@ export default function HomeClient() {
         <div className="page-container relative z-10">
           <div className="flex flex-wrap items-end justify-between gap-6">
             <div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3.5 py-1.5 text-xs font-bold uppercase tracking-[.12em] text-primary">
-                <Ship size={14} />
-                <span>Importation Directe · Sélection Chine</span>
+              <div className="inline-flex items-center gap-2 rounded-full border border-brand-green/25 bg-brand-green/8 px-3.5 py-1.5 text-xs font-bold uppercase tracking-[.12em] text-brand-green">
+                <span className="size-2 rounded-full bg-brand-green animate-pulse" />
+                <span>Disponibilité Immédiate · En Stock</span>
               </div>
-              <h2 className="section-title mt-3">Sur commande, au tarif direct d’usine.</h2>
+              <h2 className="section-title mt-3">Prêts à partir, déjà en Algérie.</h2>
               <p className="body-copy mt-2 max-w-xl text-base">
-                Sélectionnez le modèle et la finition de votre choix en Chine. Estimation des droits de douane transparente et suivi d’embarquement maritime en direct.
+                Véhicules physiquement présents sur le sol algérien. Visite possible, formalités de cession rapides et prise de possession immédiate.
               </p>
             </div>
-            <Link href="/cars/import" className="text-link group font-semibold text-primary">
-              <span>Voir tout le catalogue d’importation</span>
+            <Link href="/cars/stock" className="text-link group font-semibold text-brand-green">
+              <span>Voir tout le stock en Algérie</span>
               <ArrowUpRight size={17} className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </Link>
           </div>
 
-          {/* Import Cars Grid */}
+          {/* Stock Cars Grid */}
           <div className="mt-8">
             {loading ? (
               <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -260,39 +271,28 @@ export default function HomeClient() {
               </div>
             ) : error ? (
               <div className="empty-state" role="alert">
-                <h2>Le catalogue d’importation est momentanément indisponible.</h2>
+                <h2>Le catalogue de stock est momentanément indisponible.</h2>
                 <p>Réessayez dans quelques instants ou contactez notre équipe.</p>
                 <button className="action-secondary" onClick={() => window.location.reload()}>
                   Réessayer
                 </button>
               </div>
-            ) : importCars.length ? (
+            ) : stockCars.length ? (
               <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {importCars.map((car) => (
+                {stockCars.map((car) => (
                   <CarCard key={car.id} car={car} />
                 ))}
               </div>
             ) : (
               <div className="empty-state">
                 <CarFront className="mx-auto text-muted-foreground" size={36} />
-                <h2>La sélection évolue.</h2>
-                <p>Contactez-nous pour connaître les prochains arrivages de Chine.</p>
+                <h2>Aucun véhicule actuellement en stock local.</h2>
+                <p>Consultez nos arrivages à importer ou contactez notre équipe pour une réservation anticipée.</p>
                 <Link href="/contact" className="action-secondary">
                   Nous contacter
                 </Link>
               </div>
             )}
-          </div>
-
-          {/* Bottom Catalog Expansion Pill */}
-          <div className="mt-12 flex justify-center">
-            <Link
-              href="/cars/import"
-              className="action-secondary group glass-badge inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold shadow-sm transition-all hover:shadow-md"
-            >
-              <span>Découvrir tous les modèles à importer de Chine</span>
-              <ArrowRight size={15} className="transition-transform group-hover:translate-x-1" />
-            </Link>
           </div>
 
           {/* Brands Carousel/Bar */}
