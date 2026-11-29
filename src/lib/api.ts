@@ -123,7 +123,7 @@ export async function createCommand(data: CommandRequest): Promise<{ commandNumb
 // Helper function to transform image URLs from API
 const transformCarImages = (car: Car): Car => {
     // Use direct backend storage URL for images (not proxy) so Next.js Image optimization works
-    const STORAGE_BASE_URL = process.env.NEXT_PUBLIC_STORAGE_URL || "https://sinodz-backend.ohmacore.cloud/storage";
+    const STORAGE_BASE_URL = process.env.NEXT_PUBLIC_STORAGE_URL || "https://admin.sinodz.cloud/storage";
 
     return {
         ...car,

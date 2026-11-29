@@ -18,8 +18,8 @@ const nextConfig: NextConfig = {
   },
   async rewrites() {
     // Use production backend by default, override with env vars for local dev
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "https://sinodz-backend.ohmacore.cloud/api";
-    const storageUrl = process.env.NEXT_PUBLIC_STORAGE_URL || "https://sinodz-backend.ohmacore.cloud/storage";
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "https://admin.sinodz.cloud/api";
+    const storageUrl = process.env.NEXT_PUBLIC_STORAGE_URL || "https://admin.sinodz.cloud/storage";
 
     return [
       {
@@ -39,6 +39,14 @@ const nextConfig: NextConfig = {
       {
         protocol: "https",
         hostname: "images.unsplash.com",
+      },
+      {
+        protocol: "https",
+        hostname: "admin.sinodz.cloud",
+      },
+      {
+        protocol: "http",
+        hostname: "admin.sinodz.cloud",
       },
       {
         protocol: "https",
