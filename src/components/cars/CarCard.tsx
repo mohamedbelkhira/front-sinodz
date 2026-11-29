@@ -1,150 +1,181 @@
 "use client";
 
 import Link from "next/link";
+import { useState, useRef, useCallback, MouseEvent } from "react";
+import { ArrowUpRight, ChevronLeft, ChevronRight, Fuel, Settings2, MapPin, Ship } from "lucide-react";
 import { Car } from "@/types";
-import { Card, CardContent, CardFooter } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Fuel, Settings2, ChevronLeft, ChevronRight, MapPin, ArrowRight, Palette } from "lucide-react";
-import Image from "next/image";
-import { useState } from "react";
+import { getAvailableVariants } from "@/lib/carAvailability";
+import { formatNumber, startingPrice } from "@/lib/presentation";
+import { VehicleImage } from "./VehicleImage";
 
-interface CarCardProps {
-    car: Car;
-}
+export function CarCard({ car }: { car: Car }) {
+  const [image, setImage] = useState(0);
+  const [tilt, setTilt] = useState({ x: 0, y: 0, glareX: 50, glareY: 50, isHovered: false });
+  const cardRef = useRef<HTMLElement>(null);
 
-/** Get the starting (minimum) price from a car's variants */
-function getStartingPrice(car: Car): number | null {
-    if (!car.variants || car.variants.length === 0) return null;
-    return Math.min(...car.variants.map(v => v.price));
-}
+  const price = startingPrice(car);
+  const stock = car.location === "Algérie";
+  const variants = getAvailableVariants(car.variants);
 
-export function CarCard({ car }: CarCardProps) {
-    const [currentImageIndex, setCurrentImageIndex] = useState(0);
-    const images = car.images.length > 0 ? car.images : [{ id: 0, car_model_id: car.id, image: "/placeholder-car.jpg", order: 1 }];
+  const handleMouseMove = useCallback((e: MouseEvent<HTMLElement>) => {
+    if (!cardRef.current) return;
+    const rect = cardRef.current.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
 
-    const nextImage = (e: React.MouseEvent) => {
-        e.preventDefault();
-        e.stopPropagation();
-        setCurrentImageIndex((prev) => (prev + 1) % images.length);
-    };
+    const centerX = rect.width / 2;
+    const centerY = rect.height / 2;
 
-    const prevImage = (e: React.MouseEvent) => {
-        e.preventDefault();
-        e.stopPropagation();
-        setCurrentImageIndex((prev) => (prev - 1 + images.length) % images.length);
-    };
+    // Subtle 3D tilt (-5deg to +5deg)
+    const rotateX = ((y - centerY) / centerY) * -5;
+    const rotateY = ((x - centerX) / centerX) * 5;
 
-    const startingPrice = getStartingPrice(car);
-    const isAvailable = car.isAvailable?.toLowerCase() === "disponible";
+    setTilt({
+      x: rotateX,
+      y: rotateY,
+      glareX: (x / rect.width) * 100,
+      glareY: (y / rect.height) * 100,
+      isHovered: true,
+    });
+  }, []);
 
-    return (
-        <Card className="group overflow-hidden border border-gray-200 hover:border-gray-300 transition-all duration-300 hover:shadow-2xl bg-white hover:-translate-y-2">
-            <div className="relative aspect-[16/10] overflow-hidden bg-gray-100">
-                <Image
-                    src={images[currentImageIndex].image}
-                    alt={car.model}
-                    fill
-                    className="object-cover transition-transform duration-700 group-hover:scale-110"
-                />
+  const handleMouseLeave = useCallback(() => {
+    setTilt(prev => ({ ...prev, x: 0, y: 0, isHovered: false }));
+  }, []);
 
-                {/* Elegant Gradient Overlay */}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+  return (
+    <article
+      ref={cardRef}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
+      style={{
+        transform: tilt.isHovered
+          ? `perspective(1000px) rotateX(${tilt.x.toFixed(2)}deg) rotateY(${tilt.y.toFixed(2)}deg) translateY(-6px)`
+          : "perspective(1000px) rotateX(0deg) rotateY(0deg) translateY(0px)",
+      }}
+      className="vehicle-card group relative flex h-full flex-col transition-all duration-300 ease-out will-change-transform"
+    >
+      {/* Specular Glare Overlay */}
+      {tilt.isHovered && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-20 rounded-[14px] opacity-40 transition-opacity duration-300"
+          style={{
+            background: `radial-gradient(circle 320px at ${tilt.glareX}% ${tilt.glareY}%, rgba(255,255,255,0.7) 0%, rgba(255,255,255,0) 80%)`,
+          }}
+        />
+      )}
 
-                {/* Image Navigation */}
-                {images.length > 1 && (
-                    <>
-                        <button
-                            onClick={prevImage}
-                            className="absolute left-2 top-1/2 -translate-y-1/2 bg-white hover:bg-gray-50 text-secondary p-2 rounded-full opacity-0 group-hover:opacity-100 transition-all shadow-lg hover:scale-110"
-                            aria-label="Previous image"
-                        >
-                            <ChevronLeft className="h-4 w-4" />
-                        </button>
-                        <button
-                            onClick={nextImage}
-                            className="absolute right-2 top-1/2 -translate-y-1/2 bg-white hover:bg-gray-50 text-secondary p-2 rounded-full opacity-0 group-hover:opacity-100 transition-all shadow-lg hover:scale-110"
-                            aria-label="Next image"
-                        >
-                            <ChevronRight className="h-4 w-4" />
-                        </button>
+      {/* Visual media banner */}
+      <div className="relative aspect-[1.5] overflow-hidden bg-muted">
+        <Link href={`/cars/${car.id}`} aria-label={`Découvrir ${car.model}`} className="absolute inset-0">
+          <div className="size-full transition-transform duration-700 ease-out group-hover:scale-105">
+            <VehicleImage src={car.images[image]?.image} alt={car.model} />
+          </div>
+        </Link>
 
-                        {/* Image Indicators */}
-                        <div className="absolute bottom-3 left-0 right-0 flex justify-center gap-1.5">
-                            {images.map((_, idx) => (
-                                <div
-                                    key={idx}
-                                    className={`h-1.5 rounded-full transition-all ${idx === currentImageIndex ? "w-6 bg-primary" : "w-1.5 bg-white/70"
-                                        }`}
-                                />
-                            ))}
-                        </div>
-                    </>
-                )}
+        {/* Floating status pill */}
+        <span
+          className={`glass-badge pointer-events-none absolute left-3 top-3 z-10 flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold tracking-wide ${
+            stock ? "text-[#187348]" : "text-[#9e5c14]"
+          }`}
+        >
+          <span
+            className={`size-2 rounded-full animate-pulse ${
+              stock ? "bg-[#187348]" : "bg-[#c4731c]"
+            }`}
+          />
+          {stock ? <MapPin size={12} /> : <Ship size={12} />}
+          {stock ? "En Algérie" : "À importer"}
+        </span>
 
-                {isAvailable ? (
-                    <Badge className="absolute top-4 right-4 bg-green-500 text-white hover:bg-green-600 font-semibold shadow-lg">
-                        Disponible
-                    </Badge>
-                ) : (
-                    <Badge variant="destructive" className="absolute top-4 right-4 shadow-lg">
-                        Vendu
-                    </Badge>
-                )}
-            </div>
+        {/* Carousel controls */}
+        {car.images.length > 1 && (
+          <div className="absolute bottom-3 right-3 z-10 flex items-center gap-1.5">
+            <button
+              aria-label={`Photo précédente — ${car.model}`}
+              onClick={(e) => {
+                e.preventDefault();
+                setImage((image - 1 + car.images.length) % car.images.length);
+              }}
+              className="glass-badge flex size-8 items-center justify-center rounded-full text-secondary transition-all hover:bg-white active:scale-95"
+            >
+              <ChevronLeft size={15} />
+            </button>
+            <button
+              aria-label={`Photo suivante — ${car.model}`}
+              onClick={(e) => {
+                e.preventDefault();
+                setImage((image + 1) % car.images.length);
+              }}
+              className="glass-badge flex size-8 items-center justify-center rounded-full text-secondary transition-all hover:bg-white active:scale-95"
+            >
+              <ChevronRight size={15} />
+            </button>
+          </div>
+        )}
+      </div>
 
-            <CardContent className="p-6">
-                <div className="flex items-start justify-between mb-4">
-                    <div className="flex-1">
-                        <Badge variant="outline" className="mb-2 text-xs border-gray-300 text-secondary font-semibold group-hover:border-secondary transition-colors">
-                            {car.brand.name}
-                        </Badge>
-                        <h3 className="text-xl font-bold text-secondary leading-tight mb-2">{car.model}</h3>
-                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                            <MapPin className="h-3.5 w-3.5" />
-                            <span>{car.location}</span>
-                        </div>
-                    </div>
-                </div>
+      {/* Content panel */}
+      <div className="flex flex-1 flex-col p-5">
+        <p className="text-xs font-bold uppercase tracking-[.14em] text-brand-green">{car.brand.name}</p>
+        <h3 className="mt-2 text-lg font-bold leading-snug">
+          <Link href={`/cars/${car.id}`} className="transition-colors hover:text-brand-green">
+            {car.model}
+          </Link>
+        </h3>
 
-                {/* Price with professional styling */}
-                <div className="mb-4 pb-4 border-b border-gray-100">
-                    {startingPrice !== null ? (
-                        <>
-                            <div className="text-sm text-muted-foreground mb-0.5">À partir de</div>
-                            <div className="text-3xl font-bold text-secondary">
-                                {startingPrice.toLocaleString()} DZD
-                            </div>
-                        </>
-                    ) : (
-                        <div className="text-lg text-muted-foreground">Prix sur demande</div>
-                    )}
-                </div>
+        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs font-medium text-muted-foreground">
+          <span className="flex items-center gap-1.5">
+            <Settings2 size={14} className="text-brand-green/70" />
+            {car.transmission}
+          </span>
+          <span className="flex items-center gap-1.5">
+            <Fuel size={14} className="text-brand-green/70" />
+            {car.fuelType}
+          </span>
+        </div>
 
-                <div className="grid grid-cols-3 gap-2 text-xs">
-                    <div className="flex flex-col items-center gap-1.5 p-3 rounded-lg bg-gray-50 border border-gray-100 group-hover:bg-gray-100 transition-colors">
-                        <Palette className="h-4 w-4 text-secondary" />
-                        <span className="font-medium text-secondary">{car.colors?.length || 0} couleurs</span>
-                    </div>
-                    <div className="flex flex-col items-center gap-1.5 p-3 rounded-lg bg-gray-50 border border-gray-100 group-hover:bg-gray-100 transition-colors">
-                        <Settings2 className="h-4 w-4 text-secondary" />
-                        <span className="font-medium text-secondary">{car.transmission}</span>
-                    </div>
-                    <div className="flex flex-col items-center gap-1.5 p-3 rounded-lg bg-gray-50 border border-gray-100 group-hover:bg-gray-100 transition-colors">
-                        <Fuel className="h-4 w-4 text-secondary" />
-                        <span className="font-medium text-secondary">{car.fuelType}</span>
-                    </div>
-                </div>
-            </CardContent>
+        <div className="mt-auto pt-6">
+          <div className="border-t border-[#dfe5df]/80 pt-4">
+            <p className="text-xs font-medium text-muted-foreground">
+              {price
+                ? stock
+                  ? "Prix clé en main · En stock en Algérie"
+                  : "À partir de · Véhicule (fret inclus) + douane"
+                : "Contactez-nous pour le tarif"}
+            </p>
+            <p className="mt-1 text-2xl font-extrabold tracking-tight text-secondary">
+              {price ? (
+                <>
+                  {formatNumber(price)}{" "}
+                  <span className="text-xs font-bold tracking-normal text-muted-foreground">
+                    DZD
+                  </span>
+                </>
+              ) : (
+                "Prix sur demande"
+              )}
+            </p>
+          </div>
 
-            <CardFooter className="p-6 pt-0">
-                <Button asChild className="w-full bg-secondary hover:bg-primary text-white font-semibold shadow-md group-hover:shadow-lg transition-all group">
-                    <Link href={`/cars/${car.id}`} className="flex items-center justify-center gap-2">
-                        Voir Détails
-                        <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
-                    </Link>
-                </Button>
-            </CardFooter>
-        </Card>
-    );
+          <div className="mt-4 flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-muted-foreground">
+              {variants.length} variante{variants.length > 1 ? "s" : ""} disponible{variants.length > 1 ? "s" : ""}
+            </span>
+            <Link
+              className="text-link group/link text-sm font-bold text-brand-green"
+              href={`/cars/${car.id}`}
+            >
+              <span>Découvrir</span>
+              <ArrowUpRight
+                size={16}
+                className="transition-transform duration-200 group-hover/link:translate-x-0.5 group-hover/link:-translate-y-0.5"
+              />
+            </Link>
+          </div>
+        </div>
+      </div>
+    </article>
+  );
 }

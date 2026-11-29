@@ -1,278 +1,51 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
+import Link from "next/link";
+import { useState, useEffect, useRef } from "react";
+import { ArrowUpRight, Check, Copy, LoaderCircle, ShieldCheck } from "lucide-react";
 import { createCommand } from "@/lib/api";
-import { CommandRequest, CarVariant } from "@/types";
+import { CarVariant, CommandRequest } from "@/types";
+import { getAvailableVariants } from "@/lib/carAvailability";
+import { conditionLabel, formatPrice, variantTotal } from "@/lib/presentation";
+import { WILAYAS } from "@/lib/wilayas";
 
-interface OrderFormProps {
-    carModel: string;
-    variants: CarVariant[];
-    colors: string[];
-    selectedVariant: CarVariant | null;
-    onVariantChange: (variant: CarVariant) => void;
-}
-
-const WILAYAS = [
-    "Adrar", "Chlef", "Laghouat", "Oum El Bouaghi", "Batna", "Béjaïa", "Biskra", "Béchar",
-    "Blida", "Bouira", "Tamanrasset", "Tébessa", "Tlemcen", "Tiaret", "Tizi Ouzou", "Algiers",
-    "Djelfa", "Jijel", "Sétif", "Saïda", "Skikda", "Sidi Bel Abbès", "Annaba", "Guelma",
-    "Constantine", "Médéa", "Mostaganem", "M'Sila", "Mascara", "Ouargla", "Oran", "El Bayadh",
-    "Illizi", "Bordj Bou Arréridj", "Boumerdès", "El Tarf", "Tindouf", "Tissemsilt", "El Oued",
-    "Khenchela", "Souk Ahras", "Tipaza", "Mila", "Aïn Defla", "Naâma", "Aïn Témouchent",
-    "Ghardaïa", "Relizane", "Timimoun", "Bordj Badji Mokhtar", "Ouled Djellal", "Béni Abbès",
-    "In Salah", "In Guezzam", "Touggourt", "Djanet", "El M'Ghair", "El Meniaa"
-];
-
-function formatCondition(condition: string) {
-    if (!condition) return "";
-    const c = condition.toLowerCase().replace(/_/g, ' ');
-    if (c.includes('new') && c.includes('3')) return 'Nouvelle -3 ans';
-    if (c.includes('used') && c.includes('3')) return 'Occasion -3 ans';
-    if (c === 'new' || c === 'neuf' || c === 'nouvelle') return 'Nouvelle';
-    if (c === 'used' || c === 'occasion') return 'Occasion';
-    return condition.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
-}
+interface OrderFormProps { carModel: string; variants: CarVariant[]; colors: string[]; selectedVariant: CarVariant | null; onVariantChange: (variant: CarVariant) => void; }
 
 export function OrderForm({ carModel, variants, colors, selectedVariant, onVariantChange }: OrderFormProps) {
-    const [formData, setFormData] = useState({
-        firstName: "",
-        lastName: "",
-        phone: "",
-        wilaya: "",
-        address: "",
-        color: "",
-        partnerCode: "",
-    });
-    const [isSubmitting, setIsSubmitting] = useState(false);
-    const [submitted, setSubmitted] = useState(false);
-    const [error, setError] = useState<string | null>(null);
+  const available = getAvailableVariants(variants);
+  const selected = available.find(variant => variant.id === selectedVariant?.id);
+  const [form, setForm] = useState({ firstName: "", lastName: "", phone: "", wilaya: "", address: "", color: "", partnerCode: "" });
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [confirmation, setConfirmation] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const successRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (confirmation) successRef.current?.focus(); }, [confirmation]);
+  const update = (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm(previous => ({ ...previous, [event.target.name]: event.target.value }));
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!selected || submitting) return;
+    setSubmitting(true); setError(null);
+    const payload: CommandRequest = { firstName: form.firstName.trim(), lastName: form.lastName.trim(), phoneNumber: form.phone.trim(), wilaya: form.wilaya, car_variant_id: selected.id, ...(form.address.trim() && { address: form.address.trim() }), ...(form.color && { color: form.color }), ...(form.partnerCode.trim() && { partner_code: form.partnerCode.trim() }) };
+    try { const result = await createCommand(payload); setConfirmation(result.commandNumber); }
+    catch (error) { setError(error instanceof Error ? error.message : "La demande n’a pas pu être envoyée. Veuillez réessayer."); }
+    finally { setSubmitting(false); }
+  };
 
-    // Auto-select color from selected variant
-    useEffect(() => {
-        if (selectedVariant && !formData.color) {
-            setFormData(prev => ({ ...prev, color: selectedVariant.color }));
-        }
-    }, [selectedVariant]);
+  if (confirmation) return <div ref={successRef} tabIndex={-1} className="surface border-[#c8dfcd] bg-[#f1f7ef] p-7 sm:p-10"><span className="flex size-12 items-center justify-center rounded-full bg-brand-green text-white"><Check size={24} /></span><p className="eyebrow mt-6">Demande enregistrée</p><h2 className="mt-3 text-3xl">Votre commande est enregistrée.</h2><p className="body-copy mt-4">Votre demande pour {carModel} a bien été reçue. Notre équipe vous recontacte rapidement pour valider votre commande.</p><div className="my-6 rounded-lg border border-[#d4e4d3] bg-white p-4"><p className="text-xs text-muted-foreground">Conservez votre numéro de commande</p><div className="mt-2 flex items-center justify-between gap-3"><strong className="break-all font-mono text-base">{confirmation}</strong><button type="button" className="flex size-10 shrink-0 items-center justify-center rounded border" aria-label={copied ? "Numéro copié" : "Copier le numéro de commande"} onClick={async () => { try { await navigator.clipboard.writeText(confirmation); setCopied(true); } catch { setCopied(false); } }}>{copied ? <Check size={17} /> : <Copy size={17} />}</button></div>{copied && <p role="status" className="mt-2 text-xs text-brand-green">Numéro copié.</p>}</div><Link href={`/track?cmd=${encodeURIComponent(confirmation)}&phone=${encodeURIComponent(form.phone.trim())}`} className="action-dark">Suivre ma commande <ArrowUpRight size={16} /></Link></div>;
+  if (!available.length) return <div className="surface p-7"><h2 className="text-xl">Ce véhicule n’est pas disponible actuellement.</h2><Link href="/contact" className="text-link mt-4 text-brand-green">Connaître les prochaines disponibilités <ArrowUpRight size={16} /></Link></div>;
 
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-
-        if (!selectedVariant) {
-            setError("Veuillez sélectionner une variante.");
-            return;
-        }
-
-        setIsSubmitting(true);
-        setError(null);
-
-        try {
-            const commandData: CommandRequest = {
-                firstName: formData.firstName,
-                lastName: formData.lastName,
-                phoneNumber: formData.phone,
-                wilaya: formData.wilaya,
-                car_variant_id: selectedVariant.id,
-                ...(formData.address && { address: formData.address }),
-                ...(formData.color && { color: formData.color }),
-                ...(formData.partnerCode && { partner_code: formData.partnerCode }),
-            };
-
-            await createCommand(commandData);
-            setSubmitted(true);
-        } catch (err) {
-            setError(err instanceof Error ? err.message : "Une erreur est survenue lors de l'envoi de votre commande");
-        } finally {
-            setIsSubmitting(false);
-        }
-    };
-
-    const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-        setFormData(prev => ({
-            ...prev,
-            [e.target.name]: e.target.value
-        }));
-    };
-
-    if (submitted) {
-        return (
-            <Card className="bg-green-50 border-green-200">
-                <CardContent className="p-6 text-center">
-                    <h3 className="text-xl font-bold text-green-700 mb-2">Demande Envoyée !</h3>
-                    <p className="text-green-800">
-                        Merci pour votre intérêt pour la {carModel}. Notre équipe vous contactera très bientôt.
-                    </p>
-                </CardContent>
-            </Card>
-        );
-    }
-
-    return (
-        <Card className="bg-white border-gray-200 shadow-sm">
-            <CardHeader>
-                <CardTitle className="text-secondary">Commander ce Véhicule</CardTitle>
-                <CardDescription>Remplissez le formulaire ci-dessous et nous vous recontacterons.</CardDescription>
-            </CardHeader>
-            <CardContent>
-                <form onSubmit={handleSubmit} className="space-y-4">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                            <Label htmlFor="firstName" className="text-gray-700">Prénom</Label>
-                            <Input
-                                id="firstName"
-                                name="firstName"
-                                value={formData.firstName}
-                                onChange={handleChange}
-                                required
-                                className="bg-white border-gray-300 text-gray-900 focus:border-secondary focus:ring-secondary"
-                                placeholder="Votre Prenom"
-                            />
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="lastName" className="text-gray-700">Nom</Label>
-                            <Input
-                                id="lastName"
-                                name="lastName"
-                                value={formData.lastName}
-                                onChange={handleChange}
-                                required
-                                className="bg-white border-gray-300 text-gray-900 focus:border-secondary focus:ring-secondary"
-                                placeholder="Votre Nom"
-                            />
-                        </div>
-                    </div>
-
-                    <div className="space-y-2">
-                        <Label htmlFor="phone" className="text-gray-700">Numéro de Téléphone</Label>
-                        <Input
-                            id="phone"
-                            name="phone"
-                            type="tel"
-                            value={formData.phone}
-                            onChange={handleChange}
-                            required
-                            className="bg-white border-gray-300 text-gray-900 focus:border-secondary focus:ring-secondary"
-                            placeholder="votre numéro"
-                        />
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                            <Label htmlFor="wilaya" className="text-gray-700">Wilaya</Label>
-                            <select
-                                id="wilaya"
-                                name="wilaya"
-                                value={formData.wilaya}
-                                onChange={handleChange}
-                                required
-                                className="w-full px-3 py-2 rounded-md bg-white border border-gray-300 text-gray-900 focus:outline-none focus:ring-2 focus:ring-secondary focus:border-secondary"
-                            >
-                                <option value="" className="text-gray-500">Sélectionnez votre wilaya...</option>
-                                {WILAYAS.map((wilaya) => (
-                                    <option key={wilaya} value={wilaya} className="text-gray-900">
-                                        {wilaya}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-
-                        <div className="space-y-2">
-                            <Label htmlFor="address" className="text-gray-700">Adresse</Label>
-                            <Input
-                                id="address"
-                                name="address"
-                                value={formData.address}
-                                onChange={handleChange}
-                                className="bg-white border-gray-300 text-gray-900 focus:border-secondary focus:ring-secondary"
-                                placeholder="15 Rue Didouche Mourad"
-                            />
-                        </div>
-                    </div>
-
-                    {/* Variant Selector */}
-                    {variants.length > 0 && (
-                        <div className="space-y-2">
-                            <Label className="text-gray-700">Variante</Label>
-                            <select
-                                value={selectedVariant?.id || ""}
-                                onChange={(e) => {
-                                    const variant = variants.find(v => v.id === parseInt(e.target.value));
-                                    if (variant) {
-                                        onVariantChange(variant);
-                                        setFormData(prev => ({ ...prev, color: variant.color }));
-                                    }
-                                }}
-                                required
-                                className="w-full px-3 py-2 rounded-md bg-white border border-gray-300 text-xs sm:text-sm md:text-base text-gray-900 focus:outline-none focus:ring-2 focus:ring-secondary focus:border-secondary"
-                            >
-                                <option value="">Sélectionnez un véhicule...</option>
-                                {variants.map((variant) => (
-                                    <option key={variant.id} value={variant.id}>
-                                        {formatCondition(variant.condition)} | {variant.year} | {variant.color} | {variant.mileage.toLocaleString()} km | Total: {(variant.price + variant.taxe_price).toLocaleString()} DZD
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                    )}
-
-                    {/* Color Selector */}
-                    {colors.length > 0 && (
-                        <div className="space-y-2">
-                            <Label htmlFor="color" className="text-gray-700">Couleur </Label>
-                            <select
-                                id="color"
-                                name="color"
-                                value={formData.color}
-                                onChange={handleChange}
-                                className="w-full px-3 py-2 rounded-md bg-white border border-gray-300 text-gray-900 focus:outline-none focus:ring-2 focus:ring-secondary focus:border-secondary"
-                            >
-                                <option value="">Sélectionnez une couleur...</option>
-                                {colors.map((color) => (
-                                    <option key={color} value={color}>{color}</option>
-                                ))}
-                            </select>
-                        </div>
-                    )}
-
-                    {/* Partner Code */}
-                    <div className="space-y-2">
-                        <Label htmlFor="partnerCode" className="text-gray-700">Code Partenaire <span className="text-muted-foreground text-xs">(optionnel)</span></Label>
-                        <Input
-                            id="partnerCode"
-                            name="partnerCode"
-                            value={formData.partnerCode}
-                            onChange={handleChange}
-                            className="bg-white border-gray-300 text-gray-900 focus:border-secondary focus:ring-secondary"
-                            placeholder="Ex: P8X9A2FD"
-                            maxLength={8}
-                        />
-                    </div>
-
-                    {/* Summary */}
-                    {selectedVariant && (
-                        <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
-                            <p className="text-sm text-muted-foreground mb-2 font-semibold">Récapitulatif</p>
-                            <div className="flex justify-between items-center">
-                                <span className="text-secondary font-medium">{carModel} | {selectedVariant.color}</span>
-                                <span className="font-bold text-secondary">Total: {(selectedVariant.price + selectedVariant.taxe_price).toLocaleString()} DZD</span>
-                            </div>
-                        </div>
-                    )}
-
-                    {error && (
-                        <div className="bg-red-50 border border-red-200 text-red-600 p-3 rounded-md text-sm text-center font-medium">
-                            {error}
-                        </div>
-                    )}
-
-                    <Button type="submit" size="lg" className="w-full text-lg bg-secondary hover:bg-secondary/90 text-white" disabled={isSubmitting || !selectedVariant}>
-                        {isSubmitting ? "Envoi en cours..." : "Envoyer la Demande"}
-                    </Button>
-                </form>
-            </CardContent>
-        </Card>
-    );
+  return <div className="surface p-6 sm:p-8" id="order-form"><p className="eyebrow">Passer commande</p><h2 className="mt-3 text-2xl">Commander ce véhicule</h2><p className="mt-3 text-[13px] leading-6 text-muted-foreground">Renseignez vos coordonnées ci-dessous pour initier votre commande. Notre équipe vous recontactera sans délai.</p>
+    <form onSubmit={submit} className="mt-7 space-y-5">
+      <div className="grid gap-4 sm:grid-cols-2"><div><label className="form-label" htmlFor="firstName">Prénom *</label><input id="firstName" name="firstName" autoComplete="given-name" required className="form-control" value={form.firstName} onChange={update} placeholder="Votre prénom" /></div><div><label className="form-label" htmlFor="lastName">Nom *</label><input id="lastName" name="lastName" autoComplete="family-name" required className="form-control" value={form.lastName} onChange={update} placeholder="Votre nom" /></div></div>
+      <div className="grid gap-4 sm:grid-cols-2"><div><label className="form-label" htmlFor="phone">Téléphone *</label><input id="phone" name="phone" type="tel" autoComplete="tel" required className="form-control" value={form.phone} onChange={update} placeholder="Ex. 0550 00 00 00" /></div><div><label className="form-label" htmlFor="wilaya">Wilaya *</label><select id="wilaya" name="wilaya" required className="form-control" value={form.wilaya} onChange={update}><option value="">Choisir votre wilaya</option>{WILAYAS.map(wilaya => <option key={wilaya}>{wilaya}</option>)}</select></div></div>
+      <div><label className="form-label" htmlFor="order-variant">Variante sélectionnée *</label><select id="order-variant" className="form-control" required value={selected?.id || ""} onChange={event => { const variant = available.find(variant => variant.id === Number(event.target.value)); if (variant) onVariantChange(variant); }}><option value="" disabled>Choisir une variante</option>{available.map(variant => <option value={variant.id} key={variant.id}>{conditionLabel(variant.condition)} · {variant.year} · {variant.price > 0 ? formatPrice(variantTotal(variant)) : "Prix sur demande"}</option>)}</select></div>
+      {colors.length > 0 && <div><label className="form-label" htmlFor="color">Couleur souhaitée <span className="font-normal text-muted-foreground">(optionnel)</span></label><select id="color" name="color" className="form-control" value={form.color} onChange={update}><option value="">À confirmer avec notre équipe</option>{colors.map(color => <option key={color}>{color}</option>)}</select></div>}
+      <details className="rounded-lg border p-4"><summary className="cursor-pointer text-xs font-medium">Adresse et code partenaire <span className="font-normal text-muted-foreground">(optionnel)</span></summary><div className="mt-4 space-y-4"><div><label className="form-label" htmlFor="address">Adresse</label><input id="address" name="address" autoComplete="street-address" className="form-control" value={form.address} onChange={update} placeholder="Rue, quartier…" /></div><div><label className="form-label" htmlFor="partnerCode">Code partenaire</label><input id="partnerCode" name="partnerCode" className="form-control" value={form.partnerCode} onChange={update} maxLength={8} placeholder="Votre code, si vous en avez un" /></div></div></details>
+      {selected && <div className="rounded-lg bg-muted p-4"><p className="text-xs text-muted-foreground">{carModel} · {selected.year}</p><div className="mt-2 flex flex-wrap items-center justify-between gap-2"><span className="text-xs">Véhicule + douane</span><strong className="text-base">{selected.price > 0 ? formatPrice(variantTotal(selected)) : "Prix à confirmer"}</strong></div></div>}
+      {error && <p className="error-message" role="alert">{error}</p>}
+      <button type="submit" disabled={submitting || !selected} className="action-primary w-full">{submitting ? <><LoaderCircle size={17} className="animate-spin" /> Envoi en cours…</> : <>Envoyer ma demande <ArrowUpRight size={17} /></>}</button>
+      <p className="flex items-center justify-center gap-2 text-center text-xs text-muted-foreground"><ShieldCheck size={14} className="shrink-0 text-brand-green" />Aucun paiement en ligne. Les champs * sont obligatoires.</p>
+    </form>
+  </div>;
 }

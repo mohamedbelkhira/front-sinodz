@@ -7,8 +7,9 @@ import { Footer } from "@/components/layout/Footer";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Sinodz - Premium Car Import",
-  description: "Find and import your dream car with Sinodz.",
+  title: { default: "SinoDz — Votre prochain véhicule, en toute confiance", template: "%s | SinoDz" },
+  description: "Découvrez les véhicules SinoDz à importer depuis la Chine ou disponibles en Algérie. Comparez les modèles et suivez votre commande.",
+  icons: { icon: "/brand/sinodz-logo.jpeg", apple: "/brand/sinodz-logo.jpeg" },
 };
 
 export default function RootLayout({
@@ -17,10 +18,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="fr">
       <body className={`${inter.className} min-h-screen flex flex-col`}>
+        <a href="#main-content" className="fixed left-4 top-4 z-[100] -translate-y-32 rounded bg-white px-5 py-3 text-sm focus:translate-y-0">Aller au contenu</a>
         <Navbar />
-        <main className="flex-1">
+        <main id="main-content" className="flex-1">
           {children}
         </main>
         <Footer />

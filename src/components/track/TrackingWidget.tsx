@@ -1,8 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import { getCommand } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,30 +15,11 @@ export function TrackingWidget() {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
 
-    useEffect(() => {
-        if (initialQuery) {
-            handleSearch(initialQuery);
-        }
-    }, [initialQuery]);
-
-    const handleSearch = async (q: string) => {
+    const handleSearch = (q: string) => {
         if (!q.trim()) return;
         setLoading(true);
         setError("");
-
-        try {
-            const result = await getCommand(q);
-            if (result) {
-                // Redirect to detail page
-                router.push(`/track/${encodeURIComponent(q)}`);
-            } else {
-                setError("Commande introuvable. Veuillez vérifier le numéro et réessayer.");
-            }
-        } catch (err) {
-            setError("Une erreur s'est produite lors de la recherche de la commande.");
-        } finally {
-            setLoading(false);
-        }
+        router.push(`/track?cmd=${encodeURIComponent(q.trim())}`);
     };
 
     const onSubmit = (e: React.FormEvent) => {
@@ -53,7 +33,7 @@ export function TrackingWidget() {
                 <CardHeader>
                     <CardTitle>Suivre votre commande</CardTitle>
                     <p className="text-sm text-muted-foreground">
-                        Entrez votre numéro de commande pour suivre l'état de votre importation
+                        Entrez votre numéro de commande pour suivre l’état de votre importation
                     </p>
                 </CardHeader>
                 <CardContent>

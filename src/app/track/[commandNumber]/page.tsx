@@ -1,8 +1,4 @@
-import { Suspense } from "react";
-import { getCommand } from "@/lib/api";
-import { CommandDetail } from "@/components/track/CommandDetail";
-import { Loader2 } from "lucide-react";
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 
 interface PageProps {
     params: Promise<{
@@ -12,22 +8,9 @@ interface PageProps {
 
 export default async function CommandDetailPage({ params }: PageProps) {
     const { commandNumber } = await params;
+    const decodedCommandNumber = decodeURIComponent(commandNumber);
 
-    // Fetch the command data
-    const command = await getCommand(decodeURIComponent(commandNumber));
-
-    // If command not found, show 404
-    if (!command) {
-        notFound();
-    }
-
-    return (
-        <Suspense fallback={
-            <div className="min-h-screen flex items-center justify-center">
-                <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            </div>
-        }>
-            <CommandDetail command={command} />
-        </Suspense>
-    );
+    // Tracking now requires the customer's phone number. Preserve old links by
+    // forwarding them to the secure form with the command number pre-filled.
+    redirect(`/track?cmd=${encodeURIComponent(decodedCommandNumber)}`);
 }

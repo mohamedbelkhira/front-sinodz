@@ -21,12 +21,14 @@ export interface CarImage {
 export interface CarVariant {
   id: number;
   car_model_id: number;
-  color: string;
+  color?: string;
   year: number;
   condition: string;
   mileage: number;
   price: number;
   taxe_price: number;
+  // Optional while the backend and frontend are deployed independently.
+  isAvailable?: boolean;
   created_at?: string;
   updated_at?: string;
 }

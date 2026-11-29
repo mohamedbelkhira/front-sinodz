@@ -1,162 +1,51 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useEffect } from "react";
-import { Menu, X, ChevronDown } from "lucide-react";
+import { usePathname } from "next/navigation";
+import * as Dialog from "@radix-ui/react-dialog";
+import { useState } from "react";
+import { Menu, X, ArrowUpRight, Phone, Ship } from "lucide-react";
 import { Logo } from "@/components/layout/Logo";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 
-const navItems = [
-    { name: "Accueil", href: "/" },
-    {
-        name: "Véhicules",
-        href: "/cars",
-        subItems: [
-            { name: "Pour Importation", href: "/cars/import" },
-            { name: "En Stock (Algérie)", href: "/cars/stock" },
-        ]
-    },
-    { name: "Suivi Commande", href: "/track" },
-    { name: "Contactez-nous", href: "/contact" },
-];
+const links = [{ label: "Accueil", href: "/" }, { label: "Nos véhicules", href: "/cars" }, { label: "Suivre ma commande", href: "/track" }, { label: "Contact", href: "/contact" }];
 
 export function Navbar() {
-    const [isOpen, setIsOpen] = useState(false);
-    const [scrolled, setScrolled] = useState(false);
-    const [activeSubmenu, setActiveSubmenu] = useState<string | null>(null);
-
-    useEffect(() => {
-        const handleScroll = () => {
-            setScrolled(window.scrollY > 20);
-        };
-        window.addEventListener("scroll", handleScroll);
-        return () => window.removeEventListener("scroll", handleScroll);
-    }, []);
-
-    return (
-        <nav
-            className={cn(
-                "fixed w-full z-50 transition-all duration-300",
-                scrolled
-                    ? "bg-white/90 backdrop-blur-md shadow-md py-2"
-                    : "bg-white py-4"
-            )}
-        >
-            <div className="container mx-auto px-4">
-                <div className="flex justify-between items-center">
-                    {/* Logo */}
-                    <Link href="/" className="flex items-center gap-2 group">
-                        <Logo size="large" className="transition-transform group-hover:scale-105" />
-                    </Link>
-
-                    {/* Desktop Navigation */}
-                    <div className="hidden md:flex items-center gap-8">
-                        {navItems.map((item) => (
-                            <div key={item.name} className="relative group">
-                                {item.subItems ? (
-                                    <button
-                                        className="flex items-center gap-1 text-sm font-medium text-secondary hover:text-primary transition-colors py-2"
-                                    >
-                                        {item.name}
-                                        <ChevronDown className="h-4 w-4 transition-transform group-hover:rotate-180" />
-                                    </button>
-                                ) : (
-                                    <Link
-                                        href={item.href}
-                                        className="text-sm font-medium text-secondary hover:text-primary transition-colors relative after:content-[''] after:absolute after:left-0 after:bottom-[-4px] after:w-0 after:h-0.5 after:bg-primary after:transition-all group-hover:after:w-full"
-                                    >
-                                        {item.name}
-                                    </Link>
-                                )}
-
-                                {/* Dropdown Menu */}
-                                {item.subItems && (
-                                    <div className="absolute top-full left-0 pt-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 transform translate-y-2 group-hover:translate-y-0">
-                                        <div className="bg-white rounded-xl shadow-xl border border-gray-100 p-2 w-56 overflow-hidden">
-                                            {item.subItems.map((subItem) => (
-                                                <Link
-                                                    key={subItem.name}
-                                                    href={subItem.href}
-                                                    className="block px-4 py-3 text-sm text-secondary hover:bg-gray-50 hover:text-primary rounded-lg transition-colors"
-                                                >
-                                                    {subItem.name}
-                                                </Link>
-                                            ))}
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-                        ))}
-
-                        <Button className="bg-primary hover:bg-primary/90 text-white font-semibold shadow-lg shadow-primary/20 transition-all hover:scale-105" asChild>
-                            <Link href="/cars/import">
-                                Commander
-                            </Link>
-                        </Button>
-                    </div>
-
-                    {/* Mobile Menu Button */}
-                    <button
-                        className="md:hidden p-2 text-secondary hover:text-primary transition-colors"
-                        onClick={() => setIsOpen(!isOpen)}
-                    >
-                        {isOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-                    </button>
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const active = (href: string) => href === "/" ? pathname === href : pathname.startsWith(href);
+  return (
+    <>
+      <div className="bg-secondary text-white/90">
+        <div className="page-container flex min-h-9 items-center justify-between gap-3 py-2 text-xs font-medium tracking-wide">
+          <span className="flex items-center gap-2"><Ship size={14} aria-hidden="true" /> De la Chine à l’Algérie, à vos côtés.</span>
+          <a href="tel:+213552114854" className="flex items-center gap-2 hover:text-white transition-colors"><Phone size={13} aria-hidden="true" /><span>+213 552 11 48 54</span></a>
+        </div>
+      </div>
+      <header className="sticky top-0 z-40 border-b border-white/60 bg-white/80 shadow-[0_4px_24px_-4px_rgba(23,44,37,0.04)] backdrop-blur-xl">
+        <nav aria-label="Navigation principale" className="page-container flex h-[84px] items-center justify-between gap-6">
+          <Link href="/" aria-label="SinoDz — Accueil"><Logo /></Link>
+          <div className="hidden items-center gap-7 md:flex">
+            {links.map(link => <Link key={link.href} href={link.href} className="nav-link" aria-current={active(link.href) ? "page" : undefined}>{link.label}</Link>)}
+          </div>
+          <Link href="/contact" className="action-dark hidden min-h-10 px-5 text-sm md:inline-flex">Nous contacter <ArrowUpRight size={15} /></Link>
+          <Dialog.Root open={open} onOpenChange={setOpen}>
+            <Dialog.Trigger asChild><button className="flex size-11 items-center justify-center rounded-md border md:hidden" aria-label="Ouvrir le menu"><Menu size={21} /></button></Dialog.Trigger>
+            <Dialog.Portal>
+              <Dialog.Overlay className="fixed inset-0 z-50 bg-secondary/40 backdrop-blur-sm" />
+              <Dialog.Content className="fixed inset-y-0 right-0 z-50 w-[min(90vw,360px)] bg-background p-6 shadow-2xl" aria-describedby={undefined}>
+                <Dialog.Title className="sr-only">Menu de navigation</Dialog.Title>
+                <div className="flex items-center justify-between"><Logo /><Dialog.Close asChild><button aria-label="Fermer le menu" className="flex size-11 items-center justify-center rounded-md border"><X size={20} /></button></Dialog.Close></div>
+                <div className="mt-10 flex flex-col gap-2">
+                  {links.map(link => <Link key={link.href} href={link.href} aria-current={active(link.href) ? "page" : undefined} onClick={() => setOpen(false)} className="nav-link py-4 text-base">{link.label}</Link>)}
+                  <Link href="/cars/stock" onClick={() => setOpen(false)} className="py-3 text-sm text-muted-foreground">Véhicules en Algérie</Link>
+                  <Link href="/cars/import" onClick={() => setOpen(false)} className="py-3 text-sm text-muted-foreground">Véhicules à importer</Link>
+                  <Link href="/contact" onClick={() => setOpen(false)} className="action-primary mt-6">Nous contacter <ArrowUpRight size={16} /></Link>
                 </div>
-
-                {/* Mobile Navigation */}
-                {isOpen && (
-                    <div className="md:hidden absolute top-full left-0 w-full bg-white border-t border-gray-100 shadow-xl animate-slide-up">
-                        <div className="flex flex-col p-4 space-y-2">
-                            {navItems.map((item) => (
-                                <div key={item.name}>
-                                    {item.subItems ? (
-                                        <div>
-                                            <button
-                                                onClick={() => setActiveSubmenu(activeSubmenu === item.name ? null : item.name)}
-                                                className="flex items-center justify-between w-full p-3 text-secondary font-medium hover:bg-gray-50 rounded-lg"
-                                            >
-                                                {item.name}
-                                                <ChevronDown className={cn("h-4 w-4 transition-transform", activeSubmenu === item.name && "rotate-180")} />
-                                            </button>
-                                            {activeSubmenu === item.name && (
-                                                <div className="pl-4 mt-1 space-y-1 border-l-2 border-gray-100 ml-3">
-                                                    {item.subItems.map((subItem) => (
-                                                        <Link
-                                                            key={subItem.name}
-                                                            href={subItem.href}
-                                                            className="block p-3 text-sm text-gray-600 hover:text-primary hover:bg-gray-50 rounded-lg"
-                                                            onClick={() => setIsOpen(false)}
-                                                        >
-                                                            {subItem.name}
-                                                        </Link>
-                                                    ))}
-                                                </div>
-                                            )}
-                                        </div>
-                                    ) : (
-                                        <Link
-                                            href={item.href}
-                                            className="block p-3 text-secondary font-medium hover:bg-gray-50 hover:text-primary rounded-lg transition-colors"
-                                            onClick={() => setIsOpen(false)}
-                                        >
-                                            {item.name}
-                                        </Link>
-                                    )}
-                                </div>
-                            ))}
-                            <div className="pt-4 mt-2 border-t border-gray-100">
-                                <Button className="w-full bg-primary hover:bg-primary/90 text-white font-bold" asChild>
-                                    <Link href="/cars/import" onClick={() => setIsOpen(false)}>
-                                        Commander un Véhicule
-                                    </Link>
-                                </Button>
-                            </div>
-                        </div>
-                    </div>
-                )}
-            </div>
+              </Dialog.Content>
+            </Dialog.Portal>
+          </Dialog.Root>
         </nav>
-    );
+      </header>
+    </>
+  );
 }

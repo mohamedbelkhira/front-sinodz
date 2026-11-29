@@ -1,305 +1,71 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
-import { CarCard } from "@/components/cars/CarCard";
-import { CarCardSkeleton } from "@/components/cars/CarCardSkeleton";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent } from "@/components/ui/card";
-import { Search, SlidersHorizontal, X } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
 import { Car } from "@/types";
 import { getCars } from "@/lib/api";
+import { isCarAvailable } from "@/lib/carAvailability";
+import { formatPrice, startingPrice } from "@/lib/presentation";
+import { Search, SlidersHorizontal, X, ArrowRight, CarFront, Ship, MapPin } from "lucide-react";
+import { CarCard } from "./CarCard";
+import { CarCardSkeleton } from "./CarCardSkeleton";
 
-/** Get the minimum variant price for a car, or 0 if no variants */
-function getMinPrice(car: Car): number {
-    if (!car.variants || car.variants.length === 0) return 0;
-    return Math.min(...car.variants.map(v => v.price));
-}
+interface CarsClientProps { cars?: Car[]; location?: string; pageTitle?: string; pageDescription?: string; emptyMessage?: string; }
 
-interface CarsClientProps {
-    cars?: Car[];
-    location?: string;
-    pageTitle?: string;
-    pageDescription?: string;
-    emptyMessage?: string;
-}
+export default function CarsClient({ cars: initialCars, location, pageTitle = "Trouvez votre prochain véhicule.", pageDescription = "Comparez les modèles, explorez les variantes et choisissez la voiture qui vous correspond.", emptyMessage = "Aucun véhicule ne correspond à vos critères." }: CarsClientProps) {
+  const [cars, setCars] = useState<Car[]>(initialCars || []);
+  const [loading, setLoading] = useState(!initialCars);
+  const [error, setError] = useState(false);
+  const [search, setSearch] = useState("");
+  const [brand, setBrand] = useState("all");
+  const [fuel, setFuel] = useState("all");
+  const [transmission, setTransmission] = useState("all");
+  const [budget, setBudget] = useState<number | null>(null);
+  const [sort, setSort] = useState("default");
+  const [showFilters, setShowFilters] = useState(false);
+  useEffect(() => {
+    if (initialCars) return;
+    let active = true;
+    getCars(location).then(data => { if (active) setCars(data); }).catch(() => { if (active) setError(true); }).finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [initialCars, location]);
+  const available = useMemo(() => cars.filter(isCarAvailable), [cars]);
+  const brands = [...new Set(available.map(car => car.brand.name))].sort();
+  const fuels = [...new Set(available.map(car => car.fuelType))].sort();
+  const transmissions = [...new Set(available.map(car => car.transmission))].sort();
+  const maxPrice = Math.max(100_000, ...available.map(car => startingPrice(car) || 0));
+  const filtered = available.filter(car => {
+    const price = startingPrice(car);
+    return `${car.brand.name} ${car.model}`.toLowerCase().includes(search.toLowerCase().trim()) && (brand === "all" || car.brand.name === brand) && (fuel === "all" || car.fuelType === fuel) && (transmission === "all" || car.transmission === transmission) && (budget === null || (price !== null && price <= budget));
+  }).sort((a, b) => {
+    if (sort === "name") return a.model.localeCompare(b.model, "fr");
+    if (sort === "default") return 0;
+    const aPrice = startingPrice(a), bPrice = startingPrice(b);
+    if (aPrice === null) return bPrice === null ? 0 : 1;
+    if (bPrice === null) return -1;
+    return sort === "asc" ? aPrice - bPrice : bPrice - aPrice;
+  });
+  const filterCount = [search, brand !== "all", fuel !== "all", transmission !== "all", budget !== null].filter(Boolean).length;
+  const reset = () => { setSearch(""); setBrand("all"); setFuel("all"); setTransmission("all"); setBudget(null); };
 
-export default function CarsClient({
-    cars: initialCars,
-    location,
-    pageTitle = "Notre Catalogue",
-    pageDescription = "Parcourez notre inventaire complet de véhicules premium disponibles à l'importation",
-    emptyMessage = "Aucun véhicule ne correspond à vos critères"
-}: CarsClientProps) {
-    const [cars, setCars] = useState<Car[]>(initialCars || []);
-    const [loading, setLoading] = useState(!initialCars);
-    const [error, setError] = useState<string | null>(null);
-    const [searchTerm, setSearchTerm] = useState("");
-    const [selectedBrand, setSelectedBrand] = useState<string>("all");
-    const [selectedFuelType, setSelectedFuelType] = useState<string>("all");
-    const [selectedTransmission, setSelectedTransmission] = useState<string>("all");
-    const [priceRange, setPriceRange] = useState<[number, number]>([0, 1000000000]);
-    const [showFilters, setShowFilters] = useState(true);
-
-    // Fetch cars on client side if not provided via props
-    useEffect(() => {
-        if (!initialCars) {
-            getCars(location)
-                .then((data) => {
-                    setCars(data);
-                    setLoading(false);
-                })
-                .catch((err) => {
-                    console.error("Failed to fetch cars:", err);
-                    setError("Impossible de charger les véhicules. Veuillez réessayer.");
-                    setLoading(false);
-                });
-        }
-    }, [initialCars, location]);
-
-    // Extract unique values for filters
-    const brands = useMemo(() => {
-        const uniqueBrands = Array.from(new Set(cars.map(car => car.brand.name)));
-        return uniqueBrands.sort();
-    }, [cars]);
-
-    const fuelTypes = useMemo(() => {
-        const uniqueFuels = Array.from(new Set(cars.map(car => car.fuelType)));
-        return uniqueFuels.sort();
-    }, [cars]);
-
-    const transmissions = useMemo(() => {
-        const uniqueTransmissions = Array.from(new Set(cars.map(car => car.transmission)));
-        return uniqueTransmissions.sort();
-    }, [cars]);
-
-    const maxPrice = useMemo(() => {
-        if (cars.length === 0) return 1000000000;
-        const prices = cars.map(getMinPrice).filter(p => p > 0);
-        return prices.length > 0 ? Math.max(...prices) : 1000000000;
-    }, [cars]);
-
-    const filteredCars = useMemo(() => {
-        return cars.filter(car => {
-            const minPrice = getMinPrice(car);
-            const matchesSearch = car.model.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                car.brand.name.toLowerCase().includes(searchTerm.toLowerCase());
-            const matchesBrand = selectedBrand === "all" || car.brand.name === selectedBrand;
-            const matchesFuel = selectedFuelType === "all" || car.fuelType === selectedFuelType;
-            const matchesTransmission = selectedTransmission === "all" || car.transmission === selectedTransmission;
-            const matchesPrice = minPrice === 0 || (minPrice >= priceRange[0] && minPrice <= priceRange[1]);
-
-            return matchesSearch && matchesBrand && matchesFuel && matchesTransmission && matchesPrice;
-        });
-    }, [cars, searchTerm, selectedBrand, selectedFuelType, selectedTransmission, priceRange]);
-
-    const resetFilters = () => {
-        setSearchTerm("");
-        setSelectedBrand("all");
-        setSelectedFuelType("all");
-        setSelectedTransmission("all");
-        setPriceRange([0, maxPrice]);
-    };
-
-    return (
-        <div className="min-h-screen bg-gradient-to-b from-white to-gray-50">
-            {/* Header Section */}
-            <section className="bg-secondary text-white pt-32 pb-16">
-                <div className="container mx-auto px-4 text-center">
-                    <h1 className="text-4xl md:text-5xl font-bold text-white mb-4">{pageTitle}</h1>
-                    <p className="text-xl text-gray-300 max-w-2xl mx-auto">
-                        {pageDescription}
-                    </p>
-                </div>
-            </section>
-
-            {/* Main Content */}
-            <div className="container px-4 mx-auto py-12">
-                <div className="grid lg:grid-cols-4 gap-8">
-                    {/* Filters Sidebar */}
-                    <div className="lg:col-span-1">
-                        <Card className="sticky top-24 border-gray-200 shadow-lg">
-                            <CardContent className="p-6">
-                                <div className="flex items-center justify-between mb-6">
-                                    <h2 className="text-xl font-bold text-secondary flex items-center gap-2">
-                                        <SlidersHorizontal className="h-5 w-5" />
-                                        Filtres
-                                    </h2>
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => setShowFilters(!showFilters)}
-                                        className="lg:hidden"
-                                    >
-                                        {showFilters ? <X className="h-4 w-4" /> : <SlidersHorizontal className="h-4 w-4" />}
-                                    </Button>
-                                </div>
-
-                                <div className={`space-y-6 ${showFilters ? 'block' : 'hidden lg:block'}`}>
-                                    {/* Search */}
-                                    <div className="space-y-2">
-                                        <Label className="text-secondary font-semibold">Recherche</Label>
-                                        <div className="relative">
-                                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                                            <Input
-                                                placeholder="Marque ou modèle..."
-                                                value={searchTerm}
-                                                onChange={(e) => setSearchTerm(e.target.value)}
-                                                className="pl-10 border-gray-300"
-                                            />
-                                        </div>
-                                    </div>
-
-                                    {/* Brand Filter */}
-                                    <div className="space-y-2">
-                                        <Label className="text-secondary font-semibold">Marque</Label>
-                                        <select
-                                            value={selectedBrand}
-                                            onChange={(e) => setSelectedBrand(e.target.value)}
-                                            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
-                                        >
-                                            <option value="all">Toutes les marques</option>
-                                            {brands.map(brand => (
-                                                <option key={brand} value={brand}>{brand}</option>
-                                            ))}
-                                        </select>
-                                    </div>
-
-                                    {/* Fuel Type */}
-                                    <div className="space-y-2">
-                                        <Label className="text-secondary font-semibold">Carburant</Label>
-                                        <select
-                                            value={selectedFuelType}
-                                            onChange={(e) => setSelectedFuelType(e.target.value)}
-                                            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
-                                        >
-                                            <option value="all">Tous types</option>
-                                            {fuelTypes.map(fuel => (
-                                                <option key={fuel} value={fuel}>{fuel}</option>
-                                            ))}
-                                        </select>
-                                    </div>
-
-                                    {/* Transmission */}
-                                    <div className="space-y-2">
-                                        <Label className="text-secondary font-semibold">Transmission</Label>
-                                        <select
-                                            value={selectedTransmission}
-                                            onChange={(e) => setSelectedTransmission(e.target.value)}
-                                            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
-                                        >
-                                            <option value="all">Toutes</option>
-                                            {transmissions.map(trans => (
-                                                <option key={trans} value={trans}>{trans}</option>
-                                            ))}
-                                        </select>
-                                    </div>
-
-                                    {/* Price Range */}
-                                    <div className="space-y-2">
-                                        <Label className="text-secondary font-semibold">
-                                            Prix Max: {priceRange[1].toLocaleString()} DZD
-                                        </Label>
-                                        <input
-                                            type="range"
-                                            min="0"
-                                            max={maxPrice}
-                                            step="1000"
-                                            value={priceRange[1]}
-                                            onChange={(e) => setPriceRange([0, parseInt(e.target.value)])}
-                                            className="w-full accent-primary"
-                                        />
-                                        <div className="flex justify-between text-xs text-muted-foreground">
-                                            <span>0 DZD</span>
-                                            <span>{maxPrice.toLocaleString()} DZD</span>
-                                        </div>
-                                    </div>
-
-                                    {/* Reset Button */}
-                                    <Button
-                                        variant="outline"
-                                        className="w-full border-2 border-gray-300 hover:bg-gray-100"
-                                        onClick={resetFilters}
-                                    >
-                                        Réinitialiser
-                                    </Button>
-                                </div>
-                            </CardContent>
-                        </Card>
-                    </div>
-
-                    {/* Cars Grid */}
-                    <div className="lg:col-span-3">
-                        <div className="mb-6 flex items-center justify-between">
-                            <p className="text-muted-foreground">
-                                {loading ? (
-                                    <span className="text-secondary">Chargement...</span>
-                                ) : (
-                                    <>
-                                        <span className="font-semibold text-secondary">{filteredCars.length}</span> véhicule{filteredCars.length !== 1 ? 's' : ''} trouvé{filteredCars.length !== 1 ? 's' : ''}
-                                    </>
-                                )}
-                            </p>
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => setShowFilters(!showFilters)}
-                                className="lg:hidden border-gray-300"
-                            >
-                                <SlidersHorizontal className="h-4 w-4 mr-2" />
-                                Filtres
-                            </Button>
-                        </div>
-
-                        {/* Loading State with Skeletons */}
-                        {loading && (
-                            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-                                {[...Array(6)].map((_, i) => (
-                                    <CarCardSkeleton key={i} />
-                                ))}
-                            </div>
-                        )}
-
-                        {/* Error State */}
-                        {!loading && error && (
-                            <Card className="border-gray-300 bg-gray-50">
-                                <CardContent className="p-12 text-center">
-                                    <p className="text-gray-600 mb-4">{error}</p>
-                                    <Button
-                                        onClick={() => window.location.reload()}
-                                        variant="outline"
-                                        className="border-2 border-gray-400 text-gray-700 hover:bg-gray-100"
-                                    >
-                                        Réessayer
-                                    </Button>
-                                </CardContent>
-                            </Card>
-                        )}
-
-                        {/* Cars Grid */}
-                        {!loading && !error && filteredCars.length > 0 && (
-                            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-                                {filteredCars.map((car) => (
-                                    <CarCard key={car.id} car={car} />
-                                ))}
-                            </div>
-                        )}
-
-                        {/* Empty State */}
-                        {!loading && !error && filteredCars.length === 0 && (
-                            <Card className="border-gray-200">
-                                <CardContent className="p-12 text-center">
-                                    <p className="text-muted-foreground mb-4">{emptyMessage}</p>
-                                    <Button onClick={resetFilters} variant="outline" className="border-2 border-secondary">
-                                        Réinitialiser les filtres
-                                    </Button>
-                                </CardContent>
-                            </Card>
-                        )}
-                    </div>
-                </div>
-            </div>
-        </div>
-    );
+  return (
+    <>
+      <section className="border-b bg-white"><div className="page-container pb-0 pt-10 sm:pt-14"><p className="eyebrow">Le catalogue SinoDz</p><h1 className="page-title mt-4 max-w-3xl">{pageTitle}</h1><p className="body-copy mt-5 max-w-xl">{pageDescription}</p><nav aria-label="Catégories de véhicules" className="mt-8 flex overflow-x-auto"><Link href="/cars" className="catalog-tab" aria-current={!location ? "page" : undefined}><CarFront size={14} />Tous les véhicules</Link><Link href="/cars/import" className="catalog-tab" aria-current={location === "Chine" ? "page" : undefined}><Ship size={14} />À importer</Link><Link href="/cars/stock" className="catalog-tab" aria-current={location === "Algérie" ? "page" : undefined}><MapPin size={14} />En Algérie</Link></nav></div></section>
+      <div className="page-container grid gap-7 py-8 lg:grid-cols-[215px_minmax(0,1fr)] lg:py-10">
+        <aside className="min-w-0"><div className="surface p-5 lg:sticky lg:top-[104px]"><div className="flex items-center justify-between gap-3"><h2 className="flex items-center gap-2 text-sm font-semibold tracking-normal"><SlidersHorizontal size={15} />Affiner la recherche</h2><button className="flex size-8 items-center justify-center rounded-md border lg:hidden" onClick={() => setShowFilters(!showFilters)} aria-expanded={showFilters} aria-controls="catalog-filters" aria-label={showFilters ? "Masquer les filtres" : "Afficher les filtres"}>{showFilters ? <X size={15} /> : <SlidersHorizontal size={15} />}</button></div><div id="catalog-filters" className={`${showFilters ? "block" : "hidden"} mt-6 space-y-5 lg:block`}>
+          <div><label className="form-label" htmlFor="brand-filter">Marque</label><select id="brand-filter" className="form-control text-sm" value={brand} onChange={event => setBrand(event.target.value)}><option value="all">Toutes les marques</option>{brands.map(value => <option key={value}>{value}</option>)}</select></div>
+          <div><label className="form-label" htmlFor="fuel-filter">Carburant</label><select id="fuel-filter" className="form-control text-sm" value={fuel} onChange={event => setFuel(event.target.value)}><option value="all">Tous les carburants</option>{fuels.map(value => <option key={value}>{value}</option>)}</select></div>
+          <div><label className="form-label" htmlFor="transmission-filter">Transmission</label><select id="transmission-filter" className="form-control text-sm" value={transmission} onChange={event => setTransmission(event.target.value)}><option value="all">Toutes</option>{transmissions.map(value => <option key={value}>{value}</option>)}</select></div>
+          <div className="border-t pt-5"><label className="form-label" htmlFor="budget-filter">Budget total maximum</label><p className="mb-3 text-sm font-bold text-secondary">{budget === null ? "Tous les budgets" : formatPrice(budget)}</p><input id="budget-filter" className="w-full accent-brand-green" type="range" min="0" max={maxPrice} step="10000" value={budget ?? maxPrice} onChange={event => setBudget(Number(event.target.value))} aria-valuetext={formatPrice(budget ?? maxPrice)} /><p className="mt-2 text-xs leading-relaxed text-muted-foreground">Véhicule + douane.<br />Maximum : {formatPrice(maxPrice)}</p></div>
+          <button className="text-link text-sm font-semibold text-brand-green" onClick={reset}>Réinitialiser les filtres <X size={14} /></button>
+        </div></div><div className="mt-5 hidden p-4 lg:block"><p className="text-sm font-bold text-secondary">Besoin d’un conseil ?</p><p className="mt-2 text-xs leading-relaxed text-muted-foreground">On vous aide à choisir le bon modèle et à préparer votre commande.</p><Link href="/contact" className="text-link mt-3 text-sm font-bold text-brand-green">Parlons-en <ArrowRight size={14} /></Link></div></aside>
+        <section className="min-w-0" aria-label="Résultats du catalogue">
+          <div className="relative"><label htmlFor="catalog-search" className="sr-only">Rechercher un véhicule</label><Search size={18} className="absolute left-4 top-3.5 text-muted-foreground" /><input id="catalog-search" type="search" className="form-control pl-11 text-sm" placeholder="Rechercher une marque ou un modèle…" value={search} onChange={event => setSearch(event.target.value)} /></div>
+          <div className="my-5 flex flex-wrap items-center justify-between gap-3"><p aria-live="polite" className="text-sm text-muted-foreground">{loading ? "Chargement des véhicules…" : <><strong className="text-secondary font-bold">{filtered.length}</strong> véhicule{filtered.length !== 1 ? "s" : ""} disponible{filtered.length !== 1 ? "s" : ""}</>}</p><div className="flex items-center gap-2"><label htmlFor="catalog-sort" className="text-xs font-medium text-muted-foreground">Trier par</label><select id="catalog-sort" className="rounded-md border bg-white px-3 py-1.5 text-xs font-medium text-secondary" value={sort} onChange={event => setSort(event.target.value)}><option value="default">Notre sélection</option><option value="asc">Prix croissant</option><option value="desc">Prix décroissant</option><option value="name">Nom du modèle</option></select></div></div>
+          {filterCount > 0 && <div className="mb-5 flex items-center justify-between rounded-md bg-[#edf3ee] px-3 py-2 text-xs"><span>{filterCount} filtre{filterCount > 1 ? "s" : ""} actif{filterCount > 1 ? "s" : ""}</span><button onClick={reset} className="flex items-center gap-1.5 text-brand-green">Tout effacer <X size={13} /></button></div>}
+          {loading ? <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{[0, 1, 2, 3, 4, 5].map(i => <CarCardSkeleton key={i} />)}</div> : error ? <div className="empty-state" role="alert"><h2>Le catalogue n’a pas pu être chargé.</h2><p>Vérifiez votre connexion, puis réessayez.</p><button className="action-secondary" onClick={() => window.location.reload()}>Réessayer</button></div> : filtered.length ? <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{filtered.map(car => <CarCard key={car.id} car={car} />)}</div> : <div className="empty-state"><Search className="mx-auto text-muted-foreground" size={30} strokeWidth={1.3} /><h2>Aucun véhicule trouvé</h2><p>{emptyMessage} Essayez une recherche plus large.</p><button className="action-secondary" onClick={reset}>Effacer les filtres</button></div>}
+        </section>
+      </div>
+    </>
+  );
 }

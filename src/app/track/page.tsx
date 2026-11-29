@@ -1,154 +1,228 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import Link from "next/link";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { MapPin, Search, Loader2, Phone } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { ArrowRight, ArrowUpRight, ClipboardCheck, LoaderCircle, MapPin, Search, ShieldCheck, Ship } from "lucide-react";
 import { getCommand } from "@/lib/api";
 import { Command } from "@/types";
 import { CommandDetail } from "@/components/track/CommandDetail";
 
 export default function TrackPage() {
-    const searchParams = useSearchParams();
-    const [commandNumber, setCommandNumber] = useState("");
-    const [phoneNumber, setPhoneNumber] = useState("");
-    const [command, setCommand] = useState<Command | null>(null);
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState<string | null>(null);
+  return (
+    <Suspense
+      fallback={
+        <div className="page-container flex min-h-[60vh] items-center justify-center gap-3 text-sm" role="status">
+          <LoaderCircle size={18} className="animate-spin text-brand-green" />
+          <span>Chargement du suivi…</span>
+        </div>
+      }
+    >
+      <TrackingQuery />
+    </Suspense>
+  );
+}
 
-    // Auto-load from URL params (e.g. /track?cmd=CMD-123&phone=0555...)
-    useEffect(() => {
-        const cmd = searchParams.get("cmd");
-        const phone = searchParams.get("phone");
-        if (cmd && phone) {
-            setCommandNumber(cmd);
-            setPhoneNumber(phone);
-            // Auto-trigger search
-            (async () => {
-                setLoading(true);
-                try {
-                    const result = await getCommand(cmd, phone);
-                    if (result) {
-                        setCommand(result);
-                    } else {
-                        setError("Aucune commande trouvée avec ces informations. Veuillez vérifier votre numéro de commande et téléphone.");
-                    }
-                } catch {
-                    setError("Une erreur est survenue lors de la recherche. Veuillez réessayer plus tard.");
-                } finally {
-                    setLoading(false);
-                }
-            })();
+function TrackingQuery() {
+  const params = useSearchParams();
+  return <TrackingForm key={params.toString()} initialCommand={params.get("cmd") || ""} initialPhone={params.get("phone") || ""} />;
+}
+
+function TrackingForm({ initialCommand, initialPhone }: { initialCommand: string; initialPhone: string }) {
+  const [number, setNumber] = useState(initialCommand);
+  const [phone, setPhone] = useState(initialPhone);
+  const [command, setCommand] = useState<Command | null>(null);
+  const [loading, setLoading] = useState(Boolean(initialCommand && initialPhone));
+  const [error, setError] = useState<string | null>(null);
+  const request = useRef(0);
+  const missing = "Aucune commande trouvée. Vérifiez le numéro de commande et le téléphone renseignés lors de votre demande.";
+
+  useEffect(() => {
+    if (!initialCommand || !initialPhone) return;
+    const currentRequestId = ++request.current;
+    getCommand(initialCommand, initialPhone)
+      .then((result) => {
+        if (currentRequestId !== request.current) return;
+        setCommand(result);
+        if (!result) setError(missing);
+      })
+      .catch(() => {
+        if (currentRequestId === request.current) {
+          setError("Le suivi est momentanément indisponible. Veuillez réessayer.");
         }
-    }, [searchParams]);
+      })
+      .finally(() => {
+        if (currentRequestId === request.current) setLoading(false);
+      });
+  }, [initialCommand, initialPhone]);
 
-    const handleSearch = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!commandNumber.trim() || !phoneNumber.trim()) return;
-
-        setLoading(true);
-        setError(null);
-        setCommand(null);
-
-        try {
-            const result = await getCommand(commandNumber.trim(), phoneNumber.trim());
-            if (result) {
-                setCommand(result);
-            } else {
-                setError("Aucune commande trouvée avec ces informations. Veuillez vérifier votre numéro de commande et téléphone.");
-            }
-        } catch (err) {
-            setError("Une erreur est survenue lors de la recherche. Veuillez réessayer plus tard.");
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    // If a command is found, render the detail component
-    if (command) {
-        return <CommandDetail command={command} onBack={() => {
-            setCommand(null);
-            setCommandNumber("");
-            setPhoneNumber("");
-        }} />;
+  const search = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!number.trim() || !phone.trim() || loading) return;
+    const currentRequestId = ++request.current;
+    setLoading(true);
+    setError(null);
+    try {
+      const result = await getCommand(number.trim(), phone.trim());
+      if (currentRequestId !== request.current) return;
+      setCommand(result);
+      if (!result) setError(missing);
+    } catch {
+      if (currentRequestId === request.current) {
+        setError("Le suivi est momentanément indisponible. Veuillez réessayer.");
+      }
+    } finally {
+      if (currentRequestId === request.current) setLoading(false);
     }
+  };
 
+  if (command) {
     return (
-        <div className="min-h-[100dvh] bg-gray-50 flex flex-col items-center justify-center py-20 px-4 relative overflow-hidden font-sans">
-            {/* Subtle background decoration matches site */}
-            <div className="absolute top-0 inset-x-0 h-96 bg-gradient-to-b from-gray-100 to-transparent pointer-events-none" />
+      <CommandDetail
+        command={command}
+        onBack={() => {
+          setCommand(null);
+          setError(null);
+        }}
+      />
+    );
+  }
 
-            {/* Decorative background circle */}
-            <div className="absolute -top-32 -right-32 w-96 h-96 bg-primary/5 rounded-full blur-[80px]" />
-            <div className="absolute top-1/2 -left-32 w-80 h-80 bg-secondary/5 rounded-full blur-[80px]" />
+  return (
+    <section className="relative overflow-hidden py-12 md:py-20">
+      {/* Ambient background glow */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1/2 top-10 size-[600px] -translate-x-1/2 rounded-full bg-brand-green/6 blur-[140px]"
+      />
 
-            <div className="relative z-10 w-full max-w-xl flex flex-col items-center text-center">
+      <div className="page-container relative z-10">
+        <div className="grid overflow-hidden rounded-3xl border border-[#dfe5df] bg-white shadow-[0_24px_64px_-16px_rgba(23,44,37,0.15)] lg:grid-cols-2">
+          {/* Left Hero Panel */}
+          <div className="relative overflow-hidden bg-secondary p-8 text-white sm:p-12 lg:p-14">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -bottom-10 -right-10 size-60 rounded-full bg-brand-green/20 blur-2xl"
+            />
 
-                {/* Central Icon Container */}
-                <div className="relative mb-8 w-24 h-24 flex items-center justify-center">
-                    <div className="absolute inset-0 bg-primary/10 rounded-full animate-pulse" />
-                    <div className="absolute inset-2 bg-white rounded-full shadow-lg flex items-center justify-center border border-gray-100 z-10">
-                        <MapPin className="h-10 w-10 text-primary" />
-                    </div>
-                </div>
-
-                {/* Title */}
-                <h1 className="text-3xl md:text-5xl font-black text-secondary mb-4 tracking-tight">
-                    Suivi de Commande
-                </h1>
-
-                {/* Description */}
-                <p className="text-lg text-muted-foreground mb-10 leading-relaxed">
-                    Saisissez votre numéro de commande et votre numéro de téléphone pour suivre en temps réel l'acheminement de votre véhicule.
-                </p>
-
-                {/* Search Form */}
-                <form onSubmit={handleSearch} className="w-full flex flex-col gap-4 relative">
-                    <div className="flex flex-col sm:flex-row gap-3 w-full">
-                        <div className="relative w-full">
-                            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
-                            <Input
-                                value={commandNumber}
-                                onChange={(e) => setCommandNumber(e.target.value)}
-                                placeholder="Numéro de commande (Ex: CMD-20260527-001)"
-                                className="pl-12 h-14 text-lg bg-white border-gray-300 rounded-xl shadow-sm focus:ring-primary focus:border-primary w-full"
-                                required
-                            />
-                        </div>
-                        <div className="relative w-full">
-                            <Phone className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
-                            <Input
-                                value={phoneNumber}
-                                onChange={(e) => setPhoneNumber(e.target.value)}
-                                placeholder="Numéro de téléphone (Ex: 0555...)"
-                                className="pl-12 h-14 text-lg bg-white border-gray-300 rounded-xl shadow-sm focus:ring-primary focus:border-primary w-full"
-                                required
-                            />
-                        </div>
-                    </div>
-                    <Button
-                        type="submit"
-                        disabled={loading || !commandNumber.trim() || !phoneNumber.trim()}
-                        className="h-14 px-8 bg-secondary hover:bg-secondary/90 text-white rounded-xl shadow-md font-bold text-lg transition-all active:scale-95 whitespace-nowrap"
-                    >
-                        {loading ? <Loader2 className="h-6 w-6 animate-spin" /> : "Rechercher"}
-                    </Button>
-                </form>
-
-                {/* Error Message */}
-                {error && (
-                    <div className="mt-6 p-4 bg-red-50 text-red-600 rounded-xl border border-red-100 font-medium animate-fade-in w-full text-left flex items-start gap-3 shadow-sm">
-                        <div className="bg-red-100 p-1.5 rounded-full shrink-0 mt-0.5">
-                            <MapPin className="h-4 w-4" />
-                        </div>
-                        <p className="mt-0.5">{error}</p>
-                    </div>
-                )}
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-xs font-bold tracking-wider text-[#a2d4b0]">
+              <span className="size-2 rounded-full bg-[#a2d4b0] animate-pulse" />
+              ESPACE CLIENT SÉCURISÉ
             </div>
 
-            {/* Bottom border separator */}
-            <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-gray-200 to-transparent" />
+            <h1 className="page-title mt-6 text-white">
+              Votre véhicule.<br />
+              <span className="text-[#a2d4b0]">Son parcours.</span>
+            </h1>
+
+            <p className="mt-5 max-w-sm text-sm leading-relaxed text-white/70">
+              De la validation de votre dossier au débarquement au port algérien, suivez la progression de votre importation étape par étape.
+            </p>
+
+            <div className="mt-10 space-y-5">
+              {[
+                { icon: ClipboardCheck, text: "Validation du dossier et acompte" },
+                { icon: Ship, text: "Chargement en conteneur et navigation maritime" },
+                { icon: MapPin, text: "Arrivée au port et remise des documents" },
+              ].map(({ icon: Icon, text }) => (
+                <div key={text} className="flex items-center gap-3.5 text-sm font-medium text-white/90">
+                  <span className="glass-badge flex size-8 items-center justify-center rounded-full border-white/10 bg-white/5 text-[#a2d4b0] shadow-none">
+                    <Icon size={16} strokeWidth={1.75} />
+                  </span>
+                  <span>{text}</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-12 border-t border-white/15 pt-6 text-xs text-white/60">
+              Une question sur votre dossier ?{" "}
+              <Link href="/contact" className="ml-1 inline-flex items-center gap-1 font-semibold text-white hover:text-[#a2d4b0] transition-colors">
+                Contactez notre équipe <ArrowUpRight size={13} />
+              </Link>
+            </div>
+          </div>
+
+          {/* Right Form Panel */}
+          <div className="flex flex-col justify-center p-8 sm:p-12 lg:p-14">
+            <span className="mb-6 flex size-12 items-center justify-center rounded-2xl border border-brand-green/20 bg-brand-green/5 text-brand-green">
+              <Search size={22} strokeWidth={1.75} />
+            </span>
+
+            <h2 className="text-2xl font-bold tracking-tight text-secondary">
+              Où en est ma commande ?
+            </h2>
+            <p className="body-copy mt-2 text-sm">
+              Saisissez votre référence de commande et votre numéro de téléphone pour afficher vos informations.
+            </p>
+
+            <form onSubmit={search} className="mt-8 space-y-5">
+              <div>
+                <label htmlFor="tracking-command" className="form-label">
+                  Numéro de commande
+                </label>
+                <input
+                  id="tracking-command"
+                  className="form-control"
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  value={number}
+                  onChange={(event) => setNumber(event.target.value)}
+                  placeholder="Ex. CMD-20261026-001"
+                  required
+                />
+              </div>
+
+              <div>
+                <label htmlFor="tracking-phone" className="form-label">
+                  Numéro de téléphone
+                </label>
+                <input
+                  id="tracking-phone"
+                  type="tel"
+                  autoComplete="tel"
+                  className="form-control"
+                  value={phone}
+                  onChange={(event) => setPhone(event.target.value)}
+                  placeholder="05 / 06 / 07..."
+                  required
+                  aria-describedby="tracking-phone-help"
+                />
+                <p id="tracking-phone-help" className="mt-1.5 text-xs text-muted-foreground">
+                  Le numéro renseigné lors du dépôt de votre commande.
+                </p>
+              </div>
+
+              {error && (
+                <div role="alert" className="error-message">
+                  {error}
+                </div>
+              )}
+
+              <button
+                className="action-primary w-full shadow-md shadow-primary/20 text-sm font-semibold"
+                disabled={loading}
+                type="submit"
+              >
+                {loading ? (
+                  <>
+                    <LoaderCircle size={17} className="animate-spin" />
+                    Recherche en cours…
+                  </>
+                ) : (
+                  <>
+                    Consulter ma commande <ArrowRight size={16} />
+                  </>
+                )}
+              </button>
+
+              <div className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground pt-1">
+                <ShieldCheck size={15} className="text-brand-green" />
+                <span>Accès réservé au titulaire de la commande.</span>
+              </div>
+            </form>
+          </div>
         </div>
-    );
+      </div>
+    </section>
+  );
 }
